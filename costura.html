@@ -819,8 +819,9 @@ function desenharTabela(){
    usados.add(Number(r.linha));
   });
 
- // Classificação: horários preenchidos primeiro; depois serviço selecionado;
- // por último, linhas sem horários e sem serviço. Mantém a ordem original nos empates.
+ // Classificação aplicada ao carregar/atualizar a lista: horários preenchidos primeiro;
+ // depois serviço selecionado; por último, linhas sem horários e sem serviço.
+ // A seleção do serviço grava sem reconstruir a lista.
  linhas.sort((a,b)=>{
   const horarioA=temHorarioPreenchido(a.registro);
   const horarioB=temHorarioPreenchido(b.registro);
@@ -1044,6 +1045,7 @@ function criarLinhaTabela(nome,registro,tbody){
  btnNova.addEventListener('click',()=>novaAtividade(e));
 
  tbody.appendChild(tr);
+ return e;
 }
 
 /* =====================================================
@@ -1198,8 +1200,7 @@ async function alterarServico(e){
    if(e.registro)e.registro.atividade=servico;
   }
 
-  mostrarStatus(r.mensagem||'Serviço atualizado.','ok');
-  await carregar();
+  mostrarStatus(r.mensagem||'Serviço gravado com sucesso. A lista foi mantida na tela.','ok');
 
  }catch(err){
   mostrarStatus('Erro ao alterar serviço: '+err.message,'erro');
@@ -1666,9 +1667,7 @@ async function dobraAlterarServico(e){
    e.registro.atividade=atividade;
   }
   e.atividadeConfirmada=atividade;
-  dobraStatus(r.mensagem||'Serviço atualizado. Atualizando a classificação...','ok');
-  // Recarrega os registros para aplicar imediatamente a ordem por horários e serviço.
-  await carregarDobra();
+  dobraStatus(r.mensagem||'Serviço gravado com sucesso. A lista foi mantida na tela.','ok');
  }catch(err){
   e.sel.value=anterior;
   dobraStatus('Erro ao alterar serviço: '+err.message,'erro');
