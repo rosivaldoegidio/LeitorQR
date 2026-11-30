@@ -82,7 +82,7 @@ button:disabled{opacity:.5;cursor:wait;transform:none}
 .ok{color:#8cf0bd}
 .erro{color:#ff9eaa}
 /* TABELA DE APONTAMENTO */
-.tabela-wrap{overflow:auto;max-height:70vh;border:1px solid #29465f;border-radius:12px;background:#0b2137}
+.tabela-wrap{overflow:auto;overflow-x:auto;max-height:70vh;border:1px solid #29465f;border-radius:12px;background:#0b2137;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin}
 table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px;white-space:nowrap;background:#0b2137;color:#e7f0f8}
 th,td{padding:7px;border-right:1px solid #29445d;border-bottom:1px solid #29445d;text-align:center}
 thead th{position:sticky;top:0;background:#173c56;color:#d7e6f4;z-index:5;height:44px;font-size:10px;letter-spacing:.06em;font-weight:850}
@@ -142,8 +142,14 @@ tbody tr:hover td:first-child{background:#1a405b}
  .hora{width:100%;min-width:88px;min-height:42px;font-size:16px}
  .controle-hora{min-width:92px;gap:5px}
  .btn-agora{min-height:42px;font-size:13px}
- .controle-qtd{min-width:155px;gap:4px}
- .btn-qtd{width:42px;min-width:42px;height:44px}
+ .controle-qtd{min-width:164px;gap:5px}
+ .controle-qtd .qtd{min-width:60px;min-height:48px;font-size:18px;padding:8px 4px}
+ .btn-qtd{width:48px;min-width:48px;height:48px;font-size:25px}
+ .servico{min-height:48px;font-size:16px}
+ .btn-agora{min-height:46px;font-size:13px}
+ .salvar,.limpar,.btn-duplicar{min-height:46px;padding:10px 9px;font-size:12px}
+ .tabela-wrap{max-height:calc(100dvh - 245px);scroll-padding-left:140px}
+ th,td{padding:8px 6px}
 }
 @media(max-width:430px){
  .cabecalho-costura .logo-costura img{width:205px;max-height:68px}
@@ -164,7 +170,15 @@ tbody tr:hover td:first-child{background:#1a405b}
 #dobraApp .nota{margin-bottom:14px}
 #dobraApp .grade-dobra{display:grid;grid-template-columns:minmax(220px,320px) minmax(160px,220px);gap:12px;align-items:end;margin:12px 0}
 #dobraApp th:first-child,#dobraApp td:first-child{min-width:155px;width:155px;max-width:155px}
-@media(max-width:700px){.seletor-setor{padding:0 10px}#dobraApp .grade-dobra{grid-template-columns:1fr}}
+@media(max-width:700px){
+ .seletor-setor{padding:0 10px}
+ #dobraApp .grade-dobra{grid-template-columns:1fr}
+ #dobraApp .tabela-wrap{max-height:calc(100dvh - 260px)}
+ #dobraApp .controle-qtd{min-width:164px}
+ #dobraApp .controle-qtd .qtd{min-height:48px;font-size:18px}
+ #dobraApp .btn-qtd{width:48px;min-width:48px;height:48px}
+ #dobraApp .servico{min-height:48px;font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -374,6 +388,8 @@ function agendarHorariosAuto(e){
 
 function haAlteracoesPendentes(){
  return estados.some(e=>{
+  // Uma nova linha local aguarda a escolha do serviço e não pode ser descartada.
+  if(e.novaLinhaLocal)return true;
   if(!e.registro)return false;
 
   if(
@@ -467,8 +483,16 @@ async function processarQuantidadeAuto(e){
       e.tdTotal.textContent=String(numero(r.totalQuantidade));
       e.registro.quantidade=r.totalQuantidade;
 
+      // Limpa QTD NOVA somente depois da confirmação do servidor.
+      // Se o usuário digitou outro valor durante a gravação, preserva-o.
+      const valorAindaExibido=valorQuantidadeAtual(e);
+      if(valorAindaExibido.ok && Math.abs(valorAindaExibido.valor-desejada)<=0.000000001){
+       e.qtd.value='';
+       e.quantidadeAplicada=0;
+      }
+
       mostrarStatus(
-       'Quantidade salva automaticamente. TOTAL E: '+r.totalQuantidade+'.',
+       'Quantidade salva automaticamente. TOTAL E: '+r.totalQuantidade+'. Campo QTD NOVA limpo para o próximo lançamento.',
        'ok'
       );
 
@@ -696,7 +720,7 @@ window.addEventListener('beforeunload',e=>{
    CARREGAR A LISTA
    ===================================================== */
 
-async function carregar(){
+async function carregar(opcoes={}){
  if(carregamentoEmCurso)return false;
 
  carregamentoEmCurso=true;
@@ -706,7 +730,7 @@ async function carregar(){
    const pendentesOk=await salvarPendentesDaTela();
 
    if(!pendentesOk){
-    mostrarStatus(
+    if(!opcoes.silencioso)mostrarStatus(
      'A lista não foi atualizada porque existe uma gravação pendente com erro. Corrija a conexão e tente novamente.',
      'erro'
     );
@@ -714,7 +738,7 @@ async function carregar(){
    }
   }
 
-  mostrarStatus('Carregando colaboradores e registros...');
+  if(!opcoes.silencioso)mostrarStatus('Carregando colaboradores e registros...');
 
   const data=$('dataApontamento').value||hojeISO();
   const d=await api({action:'list',data:data});
@@ -727,7 +751,7 @@ async function carregar(){
 
   desenharTabela();
 
-  mostrarStatus(
+  if(!opcoes.silencioso)mostrarStatus(
    colaboradores.length+' colaborador(es) cadastrado(s). Exibindo produções de '+data+'.',
    'ok'
   );
@@ -795,13 +819,18 @@ function desenharTabela(){
    usados.add(Number(r.linha));
   });
 
- // Registros com horários primeiro; sem horários por último.
+ // Classificação: horários preenchidos primeiro; depois serviço selecionado;
+ // por último, linhas sem horários e sem serviço. Mantém a ordem original nos empates.
  linhas.sort((a,b)=>{
   const horarioA=temHorarioPreenchido(a.registro);
   const horarioB=temHorarioPreenchido(b.registro);
+  if(horarioA!==horarioB)return horarioB?1:-1;
 
-  if(horarioA===horarioB)return 0;
-  return horarioB?1:-1;
+  const servicoA=!!String(a.registro?.atividade||'').trim();
+  const servicoB=!!String(b.registro?.atividade||'').trim();
+  if(servicoA!==servicoB)return servicoB?1:-1;
+
+  return 0;
  });
 
  linhas.forEach(item=>criarLinhaTabela(item.colaborador,item.registro,tbody));
@@ -860,7 +889,10 @@ function criarLinhaTabela(nome,registro,tbody){
  qtd.step='any';
  qtd.placeholder='Qtd';
  qtd.className='qtd';
- qtd.inputMode='decimal';
+ qtd.inputMode='numeric';
+ qtd.setAttribute('pattern','[0-9]*');
+ qtd.setAttribute('enterkeyhint','done');
+ qtd.setAttribute('autocomplete','off');
 
  const mais=document.createElement('button');
  mais.type='button';
@@ -887,6 +919,7 @@ function criarLinhaTabela(nome,registro,tbody){
   const inp=document.createElement('input');
   inp.type='time';
   inp.step='60';
+  inp.setAttribute('aria-label','Horário de produção');
   inp.className='hora';
   inp.setAttribute('aria-label','Horário '+String.fromCharCode(70+i)+' de '+nome);
 
@@ -954,6 +987,9 @@ function criarLinhaTabela(nome,registro,tbody){
   btnSalvar,
   btnLimpar,
   btnNova,
+  btnMenos:menos,
+  btnMais:mais,
+  novaLinhaLocal:false,
   quantidadeAplicada:0,
   timerQuantidade:null,
   timerHorarios:null,
@@ -981,14 +1017,22 @@ function criarLinhaTabela(nome,registro,tbody){
  });
 
  menos.addEventListener('click',()=>{
-  const atual=qtd.value.trim()===''?0:numero(qtd.value);
+  if(qtd.value.trim()===''){
+   ajustarTotalDireto(e,-1).catch(err=>mostrarStatus('Erro ao diminuir o total: '+err.message,'erro'));
+   return;
+  }
+  const atual=numero(qtd.value);
   const novo=Math.max(0,atual-1);
   qtd.value=Number.isInteger(novo)?String(novo):String(Number(novo.toFixed(3)));
   agendarQuantidadeAuto(e);
  });
 
  mais.addEventListener('click',()=>{
-  const atual=qtd.value.trim()===''?0:numero(qtd.value);
+  if(qtd.value.trim()===''){
+   ajustarTotalDireto(e,1).catch(err=>mostrarStatus('Erro ao acrescentar ao total: '+err.message,'erro'));
+   return;
+  }
+  const atual=numero(qtd.value);
   const novo=atual+1;
   qtd.value=Number.isInteger(novo)?String(novo):String(Number(novo.toFixed(3)));
   agendarQuantidadeAuto(e);
@@ -1003,65 +1047,84 @@ function criarLinhaTabela(nome,registro,tbody){
 }
 
 /* =====================================================
+   AJUSTE DIRETO DO TOTAL PELOS BOTÕES + / −
+   Quando QTD NOVA está vazia, altera E diretamente em uma unidade.
+   ===================================================== */
+async function ajustarTotalDireto(e,delta){
+ if(e.qtd.value.trim()!=='')return false;
+ if(e.timerQuantidade){clearTimeout(e.timerQuantidade);e.timerQuantidade=null;}
+ const qtdOk=await processarQuantidadeAuto(e);
+ if(!qtdOk)throw new Error('Não foi possível concluir a quantidade pendente.');
+ const servico=String(e.sel.value||'').trim();
+ if(!e.registro){
+  if(!servico)throw new Error('Selecione um serviço antes de ajustar o total.');
+  await alterarServico(e);
+ }
+ // A seleção de serviço pode recarregar a tabela; localiza novamente a linha atual.
+ let alvo=e;
+ if(!alvo.registro){
+  alvo=estados.find(x=>x.colaborador===e.colaborador&&x.sel.value===servico&&x.registro);
+ }
+ if(!alvo||!alvo.registro)throw new Error('Não foi possível localizar a linha gravada. Selecione novamente o serviço.');
+ const linha=Number(alvo.registro.linha);
+ const chave='qtd:'+linha;
+ if(ocupadas.has(chave))throw new Error('Já existe uma gravação de quantidade em andamento nesta linha.');
+ const totalAtual=numero(alvo.registro.quantidade);
+ if(delta<0&&totalAtual<=0){
+  mostrarStatus('O TOTAL E já está em zero. Não é possível subtrair uma quantidade negativa.','');
+  return true;
+ }
+ ocupadas.add(chave);
+ try{
+  const r=await api({action:'ajustarQuantidade',record:JSON.stringify({linha,delta:Number(delta)})});
+  if(!r||!r.ok)throw new Error(r?.mensagem||'Não foi possível ajustar o total.');
+  alvo.tdTotal.textContent=String(numero(r.totalQuantidade));
+  alvo.registro.quantidade=r.totalQuantidade;
+  alvo.qtd.value='';alvo.quantidadeAplicada=0;
+  mostrarStatus('TOTAL E atualizado diretamente: '+r.totalQuantidade+'. QTD NOVA permaneceu vazia.','ok');
+  return true;
+ }finally{ocupadas.delete(chave);}
+}
+
+/* =====================================================
    NOVA ATIVIDADE
    ===================================================== */
 
 async function novaAtividade(e){
- const servico=String(e.sel.value||'').trim();
  const colaborador=String(e.colaborador||'').trim();
- const data=$('dataApontamento').value||hojeISO();
-
  if(!colaborador){
   alert('Não foi possível identificar o colaborador desta linha.');
   return;
  }
 
- if(!servico){
-  alert('Selecione primeiro o serviço que deseja registrar nesta nova atividade.');
-  e.sel.focus();
-  return;
- }
-
  const chave='nova:'+colaborador;
  if(ocupadas.has(chave))return;
-
- if(!confirm(
-  'Criar uma nova linha para '+colaborador+
-  ' com o serviço "'+servico+'" na data '+data+'? A linha atual será mantida.'
- ))return;
-
  ocupadas.add(chave);
  e.btnNova.disabled=true;
 
  try{
+  // Confirma primeiro os dados da linha atual, sem copiar seu serviço.
   const qtdOk=await processarQuantidadeAuto(e);
   if(!qtdOk)throw new Error('Não foi possível salvar a quantidade pendente.');
 
   const horariosOk=await processarHorariosAuto(e);
   if(!horariosOk)throw new Error('Não foi possível salvar os horários pendentes.');
 
-  mostrarStatus('Criando uma nova atividade para '+colaborador+'...');
+  // A nova linha é criada vazia; o serviço será escolhido nela pelo usuário.
+  const nova=criarLinhaTabela(colaborador,null,$('corpoTabela'));
+  nova.sel.value='';
+  nova.atividade='';
+  nova.novaLinhaLocal=true;
+  nova.quantidadeAplicada=0;
+  nova.qtd.value='';
+  nova.horas.forEach(h=>h.value='');
+  nova.horariosAplicados=['','','','','',''];
+  nova.sel.focus();
 
-  const novoRegistro={
-   data:data,
-   colaborador:colaborador,
-   atividade:servico
-  };
-
-  const r=await api({
-   action:'create',
-   data:data,
-   colaborador:colaborador,
-   atividade:servico,
-   record:JSON.stringify(novoRegistro)
-  });
-
-  if(!r||!r.ok){
-   throw new Error(r?.mensagem||'Não foi possível criar a nova atividade.');
-  }
-
-  mostrarStatus(r.mensagem||'Nova atividade criada.','ok');
-  await carregar();
+  mostrarStatus(
+   'Nova linha adicionada para '+colaborador+'. Selecione o serviço na nova linha.',
+   'ok'
+  );
 
  }catch(err){
   mostrarStatus('Erro ao criar nova atividade: '+err.message,'erro');
@@ -1127,6 +1190,7 @@ async function alterarServico(e){
    throw new Error(r?.mensagem||'Não foi possível atualizar o serviço.');
   }
 
+  e.novaLinhaLocal=false;
   if(r.registro){
    preencherEstado(e,r.registro);
   }else{
@@ -1341,6 +1405,19 @@ $('atualizar').addEventListener('click',carregar);
 $('dataApontamento').value=hojeISO();
 $('dataApontamento').addEventListener('change',carregar);
 if($('setorSelecionado').value==='costura')carregar();
+
+// Atualização automática exclusiva da Costura a cada 5 minutos.
+// Não reconstrói a lista enquanto houver digitação ou gravação pendente.
+const COSTURA_INTERVALO_ATUALIZACAO_MS=5*60*1000;
+setInterval(()=>{
+ const seletor=$('setorSelecionado');
+ const app=$('costuraApp');
+ if(!seletor||seletor.value!=='costura')return;
+ if(!app||app.hidden)return;
+ if(document.visibilityState==='hidden')return;
+ if(carregamentoEmCurso||ocupadas.size||haAlteracoesPendentes())return;
+ carregar({silencioso:true});
+},COSTURA_INTERVALO_ATUALIZACAO_MS);
 </script>
 
 <script>
@@ -1450,6 +1527,24 @@ async function dobraSalvarQtdAgora(e){
  }
 }
 async function dobraAplicarDeltaQtd(e,delta){
+ const texto=String(e.qtd.value??'').trim();
+ if(texto===''){
+  return dobraEnfileirar(e,async()=>{
+   await dobraGarantirRegistro(e);
+   const totalAtual=dobraNumero(e.registro.quantidade);
+   if(delta<0&&totalAtual<=0){
+    dobraStatus('O TOTAL D já está em zero. Não é possível subtrair uma quantidade negativa.','');
+    return true;
+   }
+   const r=await dobraApi({action:'ajustarQuantidade',record:JSON.stringify({linha:Number(e.registro.linha),delta:Number(delta)})});
+   if(!r?.ok)throw new Error(r?.mensagem||'Falha ao ajustar o total.');
+   e.tdT.textContent=String(dobraNumero(r.totalQuantidade));
+   e.registro.quantidade=r.totalQuantidade;
+   e.qtd.value='';e.quantidadeAplicada=0;
+   dobraStatus('TOTAL D atualizado diretamente: '+r.totalQuantidade+'. QTD NOVA permaneceu vazia.','ok');
+   return true;
+  });
+ }
  const atual=dobraValorQtd(e);
  if(!atual.ok)throw new Error('Corrija a QTD NOVA antes de ajustar.');
  const novo=Math.max(0,atual.valor+Number(delta));
@@ -1531,10 +1626,10 @@ function criarLinhaDobra(nome,registro,tbody){
  const tdN=document.createElement('td');tdN.textContent=nome;tr.appendChild(tdN);
  const tdS=document.createElement('td'),sel=document.createElement('select');sel.className='servico';const vazio=document.createElement('option');vazio.value='';vazio.textContent='Selecione o serviço';sel.appendChild(vazio);
  dobraAtividades.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o);});tdS.appendChild(sel);tr.appendChild(tdS);
- const tdQ=document.createElement('td'),wrap=document.createElement('div');wrap.className='controle-qtd';const menos=document.createElement('button');menos.type='button';menos.className='btn-qtd';menos.textContent='−';const qtd=document.createElement('input');qtd.type='number';qtd.min='0';qtd.step='any';qtd.placeholder='Qtd';qtd.className='qtd';const mais=document.createElement('button');mais.type='button';mais.className='btn-qtd';mais.textContent='+';wrap.append(menos,qtd,mais);tdQ.appendChild(wrap);tr.appendChild(tdQ);
+ const tdQ=document.createElement('td'),wrap=document.createElement('div');wrap.className='controle-qtd';const menos=document.createElement('button');menos.type='button';menos.className='btn-qtd';menos.textContent='−';const qtd=document.createElement('input');qtd.type='number';qtd.min='0';qtd.step='any';qtd.placeholder='Qtd';qtd.className='qtd';qtd.inputMode='numeric';qtd.setAttribute('pattern','[0-9]*');qtd.setAttribute('enterkeyhint','done');qtd.setAttribute('autocomplete','off');const mais=document.createElement('button');mais.type='button';mais.className='btn-qtd';mais.textContent='+';wrap.append(menos,qtd,mais);tdQ.appendChild(wrap);tr.appendChild(tdQ);
  const tdT=document.createElement('td');tdT.className='total';tdT.textContent=registro?String(dobraNumero(registro.quantidade)):'—';tr.appendChild(tdT);
  const horas=[];
- for(let i=0;i<20;i++){const td=document.createElement('td'),g=document.createElement('div');g.className='controle-hora';const inp=document.createElement('input');inp.type='time';inp.step='60';inp.className='hora';inp.setAttribute('aria-label','Horário '+String.fromCharCode(70+i)+' de '+nome);const agora=document.createElement('button');agora.type='button';agora.className='btn-agora';agora.textContent='Registrar agora';agora.addEventListener('click',()=>{const d=new Date();inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');inp.dispatchEvent(new Event('change',{bubbles:true}));});g.append(inp,agora);td.appendChild(g);tr.appendChild(td);horas.push(inp);}
+ for(let i=0;i<20;i++){const td=document.createElement('td'),g=document.createElement('div');g.className='controle-hora';const inp=document.createElement('input');inp.type='time';inp.step='60';inp.className='hora';inp.setAttribute('aria-label','Horário de produção');inp.setAttribute('aria-label','Horário '+String.fromCharCode(70+i)+' de '+nome);const agora=document.createElement('button');agora.type='button';agora.className='btn-agora';agora.textContent='Registrar agora';agora.addEventListener('click',()=>{const d=new Date();inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');inp.dispatchEvent(new Event('change',{bubbles:true}));});g.append(inp,agora);td.appendChild(g);tr.appendChild(td);horas.push(inp);}
  const tdA=document.createElement('td'),salvar=document.createElement('button');salvar.type='button';salvar.className='salvar';salvar.textContent='💾 Salvar';tdA.appendChild(salvar);tr.appendChild(tdA);
  const tdL=document.createElement('td'),limpar=document.createElement('button');limpar.type='button';limpar.className='limpar';limpar.textContent='Limpar registro';tdL.appendChild(limpar);tr.appendChild(tdL);
  const tdNv=document.createElement('td'),nova=document.createElement('button');nova.type='button';nova.className='btn-duplicar';nova.textContent='＋ Nova atividade';tdNv.appendChild(nova);tr.appendChild(tdNv);
