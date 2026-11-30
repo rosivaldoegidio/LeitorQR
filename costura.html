@@ -1377,10 +1377,26 @@ function dobraEnfileirar(e, tarefa){
   return atual;
 }
 function dobraTemPendencia(e){
-  return !!e.timerH || !dobraHorasIguais(dobraHorarios(e),e.horariosAplicados);
+  const qtd=dobraValorQtd(e);
+  return !!e.timerQ || !!e.timerH ||
+    (qtd.ok && Math.abs(qtd.valor-Number(e.quantidadeAplicada||0))>1e-9) ||
+    !dobraHorasIguais(dobraHorarios(e),e.horariosAplicados);
 }
 function dobraHaPendencias(){return dobraEstados.some(dobraTemPendencia);}
-function dobraAgendarHoras(e){clearTimeout(e.timerH);e.timerH=setTimeout(()=>{e.timerH=null;dobraEnfileirar(e,()=>dobraSalvarHorasAgora(e));},500);}
+function dobraAgendarQtd(e){
+  clearTimeout(e.timerQ);
+  e.timerQ=setTimeout(()=>{
+    e.timerQ=null;
+    dobraEnfileirar(e,()=>dobraSalvarQtdAgora(e));
+  },450);
+}
+function dobraAgendarHoras(e){
+  clearTimeout(e.timerH);
+  e.timerH=setTimeout(()=>{
+    e.timerH=null;
+    dobraEnfileirar(e,()=>dobraSalvarHorasAgora(e));
+  },500);
+}
 async function dobraGarantirRegistro(e){
  if(e.registro)return true;
  const atividade=String(e.sel.value||'').trim();
@@ -1394,15 +1410,26 @@ async function dobraGarantirRegistro(e){
  return true;
 }
 async function dobraSalvarQtdAgora(e){
- let repeticoes=0;
- while(repeticoes++<10){
-  const leitura=dobraValorQtd(e);
-  if(!leitura.ok)throw new Error('Informe uma QTD NOVA válida, igual ou maior que zero.');
-  const desejada=leitura.valor;
-  const aplicada=Number(e.quantidadeAplicada||0);
-  const delta=desejada-aplicada;
-  if(Math.abs(delta)<1e-9)return true;
+ const leitura=dobraValorQtd(e);
+ if(!leitura.ok)throw new Error('Informe uma QTD NOVA válida, igual ou maior que zero.');
 
+ const desejada=leitura.valor;
+ const aplicada=Number(e.quantidadeAplicada||0);
+ const delta=desejada-aplicada;
+
+ // Nada a acrescentar: mantém o total e deixa o campo pronto para novo lançamento.
+ if(Math.abs(delta)<1e-9){
+  e.qtd.value='';
+  e.quantidadeAplicada=0;
+  return true;
+ }
+
+ // Impede que o valor seja alterado enquanto o servidor confirma a soma.
+ const controles=[e.qtd,e.btnMenos,e.btnMais];
+ const estadosDesabilitados=controles.map(c=>c.disabled);
+ controles.forEach(c=>c.disabled=true);
+
+ try{
   await dobraGarantirRegistro(e);
   const r=await dobraApi({
    action:'ajustarQuantidade',
@@ -1410,16 +1437,17 @@ async function dobraSalvarQtdAgora(e){
   });
   if(!r?.ok)throw new Error(r?.mensagem||'Falha ao atualizar quantidade.');
 
-  e.quantidadeAplicada=desejada;
+  // Só limpa depois da confirmação do servidor.
   e.tdT.textContent=String(dobraNumero(r.totalQuantidade));
   e.registro.quantidade=r.totalQuantidade;
-  dobraStatus('Quantidade salva automaticamente na coluna D. Total: '+r.totalQuantidade+'.','ok');
+  e.qtd.value='';
+  e.quantidadeAplicada=0;
+
+  dobraStatus('Quantidade contabilizada na coluna D. Total atualizado: '+r.totalQuantidade+'. Campo QTD NOVA limpo para o próximo lançamento.','ok');
+  return true;
+ }finally{
+  controles.forEach((c,i)=>c.disabled=estadosDesabilitados[i]);
  }
- const final=dobraValorQtd(e);
- if(final.ok&&Math.abs(final.valor-Number(e.quantidadeAplicada||0))>1e-9){
-  throw new Error('A quantidade continuou mudando durante o salvamento. Clique em Salvar para tentar novamente.');
- }
- return true;
 }
 async function dobraAplicarDeltaQtd(e,delta){
  const atual=dobraValorQtd(e);
@@ -1483,7 +1511,18 @@ function desenharDobra(){
  const data=$d('dobraData').value||dobraHojeISO(),lista=dobraRegistros.filter(r=>dobraNormalizarData(r.data)===data),linhas=[],usados=new Set();
  dobraColaboradores.forEach(nome=>{const achados=lista.filter(r=>dobraIgual(r.colaborador,nome)).sort((a,b)=>Number(b.linha)-Number(a.linha));if(achados.length){linhas.push({nome,registro:achados[0]});usados.add(Number(achados[0].linha));}else linhas.push({nome,registro:null});});
  lista.sort((a,b)=>Number(a.linha)-Number(b.linha)).forEach(r=>{if(!usados.has(Number(r.linha))){linhas.push({nome:r.colaborador,registro:r});usados.add(Number(r.linha));}});
- linhas.sort((a,b)=>{const ah=!!(a.registro?.horarios||[]).some(x=>String(x||'').trim()),bh=!!(b.registro?.horarios||[]).some(x=>String(x||'').trim());return Number(bh)-Number(ah);});
+ linhas.sort((a,b)=>{
+  const aHorario=!!(a.registro?.horarios||[]).some(x=>String(x||'').trim());
+  const bHorario=!!(b.registro?.horarios||[]).some(x=>String(x||'').trim());
+  if(aHorario!==bHorario)return Number(bHorario)-Number(aHorario);
+
+  const aServico=!!String(a.registro?.atividade||'').trim();
+  const bServico=!!String(b.registro?.atividade||'').trim();
+  if(aServico!==bServico)return Number(bServico)-Number(aServico);
+
+  // Mantém a ordem original do cadastro quando a classificação empata.
+  return 0;
+ });
  linhas.forEach(x=>criarLinhaDobra(x.nome,x.registro,body));
  if(!dobraColaboradores.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=27;td.textContent='Nenhum colaborador encontrado em Cadastro Prod e Metas!A3:A.';tr.appendChild(td);body.appendChild(tr);}
 }
@@ -1499,7 +1538,7 @@ function criarLinhaDobra(nome,registro,tbody){
  const tdA=document.createElement('td'),salvar=document.createElement('button');salvar.type='button';salvar.className='salvar';salvar.textContent='💾 Salvar';tdA.appendChild(salvar);tr.appendChild(tdA);
  const tdL=document.createElement('td'),limpar=document.createElement('button');limpar.type='button';limpar.className='limpar';limpar.textContent='Limpar registro';tdL.appendChild(limpar);tr.appendChild(tdL);
  const tdNv=document.createElement('td'),nova=document.createElement('button');nova.type='button';nova.className='btn-duplicar';nova.textContent='＋ Nova atividade';tdNv.appendChild(nova);tr.appendChild(tdNv);
- const e={nome,registro,sel,qtd,tdT,horas,tr,quantidadeAplicada:0,horariosAplicados:Array(20).fill(''),timerQ:null,timerH:null,fila:Promise.resolve(),salvando:false};
+ const e={nome,registro,sel,qtd,tdT,horas,tr,btnMenos:menos,btnMais:mais,quantidadeAplicada:0,horariosAplicados:Array(20).fill(''),timerQ:null,timerH:null,fila:Promise.resolve(),salvando:false};
  if(registro){sel.value=registro.atividade||'';e.atividadeConfirmada=registro.atividade||'';(registro.horarios||[]).forEach((h,i)=>{if(horas[i])horas[i].value=dobraHora(h);});e.horariosAplicados=dobraHorarios(e);}
  qtd.addEventListener('input',()=>dobraAgendarQtd(e));
  qtd.addEventListener('change',()=>dobraAgendarQtd(e));
@@ -1507,7 +1546,7 @@ function criarLinhaDobra(nome,registro,tbody){
  menos.addEventListener('click',async()=>{try{await dobraEsperarServico(e);await dobraAplicarDeltaQtd(e,-1);}catch(err){dobraStatus('Erro ao ajustar quantidade: '+err.message,'erro');}});
  mais.addEventListener('click',async()=>{try{await dobraEsperarServico(e);await dobraAplicarDeltaQtd(e,1);}catch(err){dobraStatus('Erro ao acrescentar quantidade: '+err.message,'erro');}});
  sel.addEventListener('change',()=>{e.operacaoServico=dobraAlterarServico(e);});salvar.addEventListener('click',()=>dobraSalvar(e));limpar.addEventListener('click',()=>dobraLimpar(e));nova.addEventListener('click',()=>dobraNovaAtividade(e));
- dobraEstados.push(e);tbody.appendChild(tr);
+ dobraEstados.push(e);tbody.appendChild(tr);return e;
 }
 async function dobraEsperarServico(e){if(e.operacaoServico)await e.operacaoServico;}
 async function dobraAlterarServico(e){
@@ -1532,7 +1571,9 @@ async function dobraAlterarServico(e){
    e.registro.atividade=atividade;
   }
   e.atividadeConfirmada=atividade;
-  dobraStatus(r.mensagem||'Serviço atualizado.','ok');
+  dobraStatus(r.mensagem||'Serviço atualizado. Atualizando a classificação...','ok');
+  // Recarrega os registros para aplicar imediatamente a ordem por horários e serviço.
+  await carregarDobra();
  }catch(err){
   e.sel.value=anterior;
   dobraStatus('Erro ao alterar serviço: '+err.message,'erro');
@@ -1571,9 +1612,19 @@ async function dobraLimpar(e){
  }catch(err){dobraStatus('Erro ao limpar Dobra: '+err.message,'erro');}
 }
 async function dobraNovaAtividade(e){
- const atividade=String(e.sel.value||'').trim();if(!atividade){dobraStatus('Selecione primeiro o serviço para a nova atividade.','erro');return;}
- if(!confirm('Criar uma nova linha para '+e.nome+' com o serviço "'+atividade+'"? A linha atual será mantida.'))return;
- try{await dobraFlushLinha(e);const data=$d('dobraData').value||dobraHojeISO();const r=await dobraApi({action:'create',data,record:JSON.stringify({data,colaborador:e.nome,atividade})});if(!r?.ok)throw new Error(r?.mensagem||'Não foi possível criar a nova atividade.');dobraStatus(r.mensagem||'Nova atividade criada.','ok');await carregarDobra();}catch(err){dobraStatus('Erro ao criar atividade: '+err.message,'erro');}
+ try{
+  // Garante que os dados da linha atual sejam gravados antes de abrir outra.
+  await dobraFlushLinha(e);
+
+  // A nova linha nasce sem serviço; o usuário escolhe o serviço nela.
+  const nova=criarLinhaDobra(e.nome,null,$d('dobraCorpo'));
+  nova.sel.value='';
+  nova.atividadeConfirmada='';
+  nova.sel.focus();
+  dobraStatus('Nova linha adicionada para '+e.nome+'. Selecione o serviço na nova linha.','ok');
+ }catch(err){
+  dobraStatus('Não foi possível adicionar a nova atividade: '+err.message,'erro');
+ }
 }
 $d('dobraAtualizar').addEventListener('click',async()=>{try{await dobraFlushTela();await carregarDobra();}catch(e){dobraStatus('Atualização cancelada: '+e.message,'erro');}});
 $d('dobraData').value=dobraHojeISO();
