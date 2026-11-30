@@ -1175,11 +1175,13 @@ async function alterarServico(e){
    });
 
   }else{
+   // NOVA ATIVIDADE: usa a ação create, que sempre insere um novo registro.
+   // iniciarApontamento localiza o registro mais recente do colaborador no dia
+   // e poderia alterar o serviço da atividade anterior.
    const data=$('dataApontamento').value||hojeISO();
 
    r=await api({
-    action:'iniciarApontamento',
-    data:data,
+    action:'create',
     record:JSON.stringify({
      data:data,
      colaborador:e.colaborador,
@@ -1189,7 +1191,12 @@ async function alterarServico(e){
   }
 
   if(!r||!r.ok){
-   throw new Error(r?.mensagem||'Não foi possível atualizar o serviço.');
+   throw new Error(r?.mensagem||'Não foi possível gravar o serviço.');
+  }
+
+  // Para uma nova atividade, a API create precisa devolver a linha recém-criada.
+  if(!e.registro&&!r.registro){
+   throw new Error('O servidor não informou a nova linha criada. Atualize a lista antes de continuar.');
   }
 
   e.novaLinhaLocal=false;
@@ -1657,9 +1664,13 @@ async function dobraAlterarServico(e){
   if(e.registro){
    r=await dobraApi({action:'updateService',record:JSON.stringify({linha:Number(e.registro.linha),atividade})});
   }else{
-   r=await dobraApi({action:'iniciarApontamento',data,record:JSON.stringify({data,colaborador:e.nome,atividade})});
+   // NOVA ATIVIDADE: create sempre insere outra linha na planilha.
+   // iniciarApontamento procura o registro do mesmo colaborador/data e pode
+   // atualizar o serviço da atividade anterior, em vez de criar uma nova.
+   r=await dobraApi({action:'create',data,record:JSON.stringify({data,colaborador:e.nome,atividade})});
   }
-  if(!r?.ok)throw new Error(r?.mensagem||'Não foi possível atualizar o serviço.');
+  if(!r?.ok)throw new Error(r?.mensagem||'Não foi possível gravar o serviço.');
+  if(!e.registro&&!r.registro)throw new Error('O servidor não informou a nova linha criada. Atualize a lista antes de continuar.');
   if(r.registro){
    e.registro=r.registro;
    e.tr.dataset.linha=r.registro.linha;
