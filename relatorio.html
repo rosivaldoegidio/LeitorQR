@@ -1302,15 +1302,18 @@ const normalizar=v=>
 String(v??'').trim().toLocaleUpperCase('pt-BR');
 
 // O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
-// Estes prefixos identificam produtos Não Estéreis na Embalagem.
-// Todos os demais códigos permanecem classificados como Estéreis.
-const PREFIXOS_NAO_ESTERIL = [
-'CA','IN','CBN','AN','CP','BO','KC','PR','TO','FR','TL','GO','MA','MN'
-];
-
+// Estes prefixos identificam produtos Não Estéreis somente no setor Embalagem.
+// A validação exige que o prefixo seja um código no início do campo, seguido
+// de fim do texto, espaço, hífen, barra, sublinhado ou número.
+// Isso evita classificar como NE descrições que apenas começam com as mesmas letras
+// (por exemplo: palavras iniciadas por CA, IN, TO, MA etc.).
+// Todos os demais registros permanecem classificados como Estéreis.
+const PREFIXOS_NAO_ESTERIL_EMBALAGEM=['CA','IN','CBN','AN','CP','BO','KC','PR','TO','FR','TL','GO','MA','MN'];
 const ehNaoEsteril=r=>{
-const codigo=normalizar(r.produto);
-return PREFIXOS_NAO_ESTERIL.some(prefixo=>codigo.startsWith(prefixo));
+const codigo=normalizar(r.produto).replace(/\s+/g,' ').trim();
+return PREFIXOS_NAO_ESTERIL_EMBALAGEM.some(prefixo=>
+new RegExp('^'+prefixo+'(?=$|[\\s\\-_/0-9])').test(codigo)
+);
 };
 const registrosE=registros.filter(r=>!ehNaoEsteril(r));
 const registrosNE=registros.filter(ehNaoEsteril);
