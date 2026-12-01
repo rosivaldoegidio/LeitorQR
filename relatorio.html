@@ -1299,13 +1299,21 @@ $('status').textContent='No setor Embalagem, o horário inicial deve ser anterio
 }
 
 const normalizar=v=>
-String(v??'').trim().toLocaleUpperCase('pt-BR');
+String(v??'').trim().toLocaleUpperCase('pt-BR').replace(/\s+/g,' ');
 
-// O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
-// AN* e IN* são Não Estéril; todos os demais códigos são Estéril.
+// O código do produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
+// Somente os códigos que começam com um dos prefixos abaixo são Não Estéreis.
+// A comparação considera o prefixo como código inicial, evitando classificar
+// um produto apenas porque contém essas letras em outra parte da descrição.
+const PREFIXOS_NAO_ESTERIL = new Set([
+  'CA','IN','CBN','AN','CP','BO','KC','PR','TO','FR','TL','GO','MA','MN'
+]);
+
 const ehNaoEsteril=r=>{
-const codigo=normalizar(r.produto);
-return codigo.startsWith('AN') || codigo.startsWith('IN');
+  const codigo=normalizar(r.produto);
+  const correspondencia=codigo.match(/^([A-Z]+)/);
+  const prefixo=correspondencia ? correspondencia[1] : '';
+  return PREFIXOS_NAO_ESTERIL.has(prefixo);
 };
 const registrosE=registros.filter(r=>!ehNaoEsteril(r));
 const registrosNE=registros.filter(ehNaoEsteril);
