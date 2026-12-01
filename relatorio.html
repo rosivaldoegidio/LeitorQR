@@ -1302,12 +1302,15 @@ const normalizar=v=>
 String(v??'').trim().toLocaleUpperCase('pt-BR');
 
 // O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
-// Estes prefixos identificam produtos Não Estéreis somente no setor Embalagem.
-// Todos os demais códigos continuam classificados como Estéreis.
-const PREFIXOS_NAO_ESTERIL_EMBALAGEM=['CA','IN','CBN','AN','CP','BO','KC','PR','TO','FR','TL','GO','MA','MN'];
+// Estes prefixos identificam produtos Não Estéreis na Embalagem.
+// Todos os demais códigos permanecem classificados como Estéreis.
+const PREFIXOS_NAO_ESTERIL = [
+'CA','IN','CBN','AN','CP','BO','KC','PR','TO','FR','TL','GO','MA','MN'
+];
+
 const ehNaoEsteril=r=>{
 const codigo=normalizar(r.produto);
-return PREFIXOS_NAO_ESTERIL_EMBALAGEM.some(prefixo=>codigo.startsWith(prefixo));
+return PREFIXOS_NAO_ESTERIL.some(prefixo=>codigo.startsWith(prefixo));
 };
 const registrosE=registros.filter(r=>!ehNaoEsteril(r));
 const registrosNE=registros.filter(ehNaoEsteril);
