@@ -1411,7 +1411,7 @@ const normalizar=v=>
 String(v??'').trim().toLocaleUpperCase('pt-BR');
 
 // O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
-// AN*, IN*, CBN*, CA*, CP*, BO*, KC*, PR*, TO*, FR*, TL*, GO*, MA* e MN* são Não Estéril.
+// AN*, IN*, CBN*, CA*, CP*, BO*, PR*, TO*, FR*, TL*, GO*, MA* e MN* são Não Estéril.
 // Todos os demais códigos são Estéril.
 
 const ehNaoEsteril = r => {
@@ -1424,7 +1424,6 @@ const ehNaoEsteril = r => {
         codigo.startsWith('CA') ||
         codigo.startsWith('CP') ||
         codigo.startsWith('BO') ||
-        codigo.startsWith('KC') ||
         codigo.startsWith('PR') ||
         codigo.startsWith('TO') ||
         codigo.startsWith('FR') ||
