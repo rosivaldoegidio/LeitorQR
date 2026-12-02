@@ -1420,51 +1420,84 @@ return segundos+' s';
 
 function renderTemposMediosSelagemEmbalagem(registros){
 const grupos=new Map();
+
+/*
+ * Embalagem:
+ * AF = caixas (campo r.caixas recebido da API)
+ * AG = unidades (não utilizado neste painel)
+ *
+ * A quantidade de caixas considera todos os registros do período.
+ * O tempo total considera apenas intervalos completos, calculados
+ * pela próxima leitura do mesmo operador.
+ */
 (registros||[]).forEach(r=>{
 const operador=String(r.operador||'').trim();
 const produto=String(r.produto||'').trim();
-const minutos=Number(r.tempoSelagemMinutos);
-if(!operador||!produto||!Number.isFinite(minutos)||minutos<=0) return;
+if(!operador||!produto) return;
+
 const chaveOperador=operador.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
 const chaveProduto=produto.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
-if(!grupos.has(chaveOperador)) grupos.set(chaveOperador,{nome:operador.split(/\s+/)[0],produtos:new Map()});
+
+if(!grupos.has(chaveOperador)){
+grupos.set(chaveOperador,{nome:operador.split(/\s+/)[0],produtos:new Map()});
+}
+
 const colaborador=grupos.get(chaveOperador);
 if(!colaborador.produtos.has(chaveProduto)){
-colaborador.produtos.set(chaveProduto,{codigo:produto,totalMinutos:0,totalUnidades:0,selagens:0});
+colaborador.produtos.set(chaveProduto,{
+codigo:produto,
+totalMinutos:0,
+totalCaixas:0,
+intervalosCompletos:0
+});
 }
+
 const item=colaborador.produtos.get(chaveProduto);
+const caixas=Number(r.caixas);
+if(r.caixas!==null && r.caixas!==undefined && r.caixas!=='' && Number.isFinite(caixas)){
+item.totalCaixas+=caixas;
+}
+
+const minutos=Number(r.tempoSelagemMinutos);
+if(r.tempoSelagemMinutos!==null && r.tempoSelagemMinutos!==undefined &&
+   r.tempoSelagemMinutos!=='' && Number.isFinite(minutos) && minutos>0){
 item.totalMinutos+=minutos;
-item.selagens++;
-const unidades=Number(r.unidades);
-if(r.unidades!==null && r.unidades!=='' && Number.isFinite(unidades)) item.totalUnidades+=unidades;
+item.intervalosCompletos++;
+}
 });
 
-const colaboradores=Array.from(grupos.values()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
+const colaboradores=Array.from(grupos.values()).sort((a,b)=>
+a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'})
+);
 const container=$('areaTemposMediosSelagemEmbalagem');
+
 if(!colaboradores.length){
-container.innerHTML='<div class="tempo-selagem-vazio">Não há intervalos completos de selagem para os colaboradores e horários selecionados. A última leitura de cada colaborador, sem uma próxima leitura, não entra no cálculo.</div>';
+container.innerHTML='<div class="tempo-selagem-vazio">Não há registros de selagem para os colaboradores e o período selecionado.</div>';
 return;
 }
+
 container.innerHTML=colaboradores.map(colaborador=>{
-const produtos=Array.from(colaborador.produtos.values()).sort((a,b)=>a.codigo.localeCompare(b.codigo,'pt-BR',{sensitivity:'base'}));
+const produtos=Array.from(colaborador.produtos.values()).sort((a,b)=>
+a.codigo.localeCompare(b.codigo,'pt-BR',{sensitivity:'base'})
+);
+
 return '<section class="tempo-selagem-colaborador">'+
 '<h3 class="tempo-selagem-colaborador-titulo">'+esc(colaborador.nome)+'</h3>'+
 '<div class="tempo-selagem-produtos">'+produtos.map(item=>{
-const mediaPorSelagem=item.totalMinutos/item.selagens;
 const horasTotais=item.totalMinutos/60;
-const unidadesPorHora=horasTotais>0?item.totalUnidades/horasTotais:null;
-const tempoMedioPorUnidade=item.totalUnidades>0?item.totalMinutos/item.totalUnidades:null;
+const caixasPorHora=horasTotais>0?item.totalCaixas/horasTotais:null;
+const tempoMedioPorCaixa=item.totalCaixas>0?item.totalMinutos/item.totalCaixas:null;
+
 return '<article class="tempo-selagem-produto">'+
 '<div class="tempo-selagem-codigo">'+esc(item.codigo)+'</div>'+
-'<div class="tempo-selagem-legenda">TEMPO TOTAL PARA AS UNIDADES REGISTRADAS</div>'+
-'<div class="tempo-selagem-media">'+esc(formatarDuracaoSelagem(item.totalMinutos))+'</div>'+
+'<div class="tempo-selagem-legenda">TEMPO TOTAL DE SELAGEM NO PERÍODO</div>'+
+'<div class="tempo-selagem-media">'+(item.totalMinutos>0?esc(formatarDuracaoSelagem(item.totalMinutos)):'—')+'</div>'+
 '<div class="tempo-selagem-indicadores">'+
-'<div class="tempo-selagem-indicador"><strong>'+esc(fmtN(item.totalUnidades))+'</strong><span>UNIDADES REGISTRADAS</span></div>'+
-'<div class="tempo-selagem-indicador"><strong>'+(unidadesPorHora===null?'—':esc(fmtN(unidadesPorHora)))+'</strong><span>UNIDADES POR HORA</span></div>'+
-'<div class="tempo-selagem-indicador"><strong>'+esc(formatarDuracaoSelagem(mediaPorSelagem))+'</strong><span>TEMPO MÉDIO POR SELAGEM</span></div>'+
-'<div class="tempo-selagem-indicador"><strong>'+(tempoMedioPorUnidade===null?'—':esc(formatarDuracaoSelagem(tempoMedioPorUnidade)))+'</strong><span>TEMPO MÉDIO POR UNIDADE</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+esc(fmtN(item.totalCaixas))+'</strong><span>CAIXAS REGISTRADAS (COLUNA AF)</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+(caixasPorHora===null?'—':esc(fmtN(caixasPorHora)))+'</strong><span>CAIXAS POR HORA</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+(tempoMedioPorCaixa===null?'—':esc(formatarDuracaoSelagem(tempoMedioPorCaixa)))+'</strong><span>TEMPO MÉDIO POR CAIXA</span></div>'+
 '</div>'+
-'<div class="tempo-selagem-amostra">'+fmtN(item.selagens)+' selagem(ns) consideradas</div>'+
+'<div class="tempo-selagem-amostra">'+fmtN(item.totalCaixas)+' caixa(s) consideradas no período selecionado</div>'+
 '</article>';
 }).join('')+'</div></section>';
 }).join('');
