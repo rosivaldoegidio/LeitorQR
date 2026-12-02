@@ -102,6 +102,30 @@ label{color:#b9cde0}
 .graficos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .canvas-wrap{height:340px;position:relative;min-width:0}
 
+/* VELOCÍMETROS — EXCLUSIVOS DO DESEMPENHO DA COSTURA */
+.velocimetros-costura{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;
+ align-items:stretch;margin-top:8px
+}
+.velocimetro-card{
+ min-width:0;padding:14px 9px 12px;border:1px solid #294760;border-radius:14px;
+ background:linear-gradient(160deg,#102b43,#0a2035);text-align:center;
+ display:flex;flex-direction:column;align-items:center;justify-content:center
+}
+.velocimetro-nome{
+ min-height:34px;display:flex;align-items:center;justify-content:center;
+ color:#dceaf6;font-size:11px;font-weight:850;letter-spacing:.025em;
+ line-height:1.3;text-transform:uppercase
+}
+.velocimetro-svg{display:block;width:100%;max-width:190px;height:auto;overflow:visible;margin:3px auto 0}
+.velocimetro-valor{font-size:21px;font-weight:900;fill:#fff}
+.velocimetro-escala{font-size:9px;fill:#9fb5c9}
+.velocimetro-status{font-size:10px;color:#9fb5c9;margin-top:-2px;font-weight:750}
+.velocimetro-sem-dado{color:#a9bfd2;font-size:12px;font-weight:750;padding:27px 4px}
+@media(max-width:1100px){.velocimetros-costura{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.velocimetros-costura{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.velocimetro-card{padding:11px 6px}}
+@media(max-width:380px){.velocimetro-nome{font-size:10px}.velocimetro-valor{font-size:18px}}
+
 /* TABELAS */
 .tabela-painel{margin-top:14px}
 .tabela-wrap{overflow:auto;max-height:480px;border:1px solid #29465f;border-radius:12px}
@@ -359,9 +383,10 @@ Escolha as datas e clique em “Aplicar período”.
 </article>
 
 <article class="painel" id="painelDesempenho">
-<h2>Desempenho por item</h2>
-<p class="sub">Desempenho médio por produto, sem duplicar nomes</p>
-<div class="canvas-wrap">
+<h2 id="tituloDesempenho">Desempenho por item</h2>
+<p class="sub" id="subtituloDesempenho">Desempenho médio por produto, sem duplicar nomes</p>
+<div id="areaVelocimetrosCostura" class="velocimetros-costura" style="display:none" aria-label="Desempenho individual dos cinco serviços da Costura"></div>
+<div class="canvas-wrap" id="areaGraficoDesempenho">
 <canvas id="graficoDesempenho"></canvas>
 </div>
 </article>
@@ -769,6 +794,47 @@ return c;
 }
 
 /* =====================================================
+VELOCÍMETROS DE DESEMPENHO — SOMENTE COSTURA
+*/
+function renderVelocimetrosCostura(dados){
+ // A quantidade e os nomes dos velocímetros acompanham os itens retornados
+ // pela API para o setor Costura; não há lista fixa de serviços.
+ const itens=(dados||[]).filter(item=>String(item.nome||'').trim()!=='');
+ const valores=itens
+  .map(item=>item.desempenho===null||item.desempenho===undefined||item.desempenho===''?null:Number(item.desempenho)*100)
+  .filter(valor=>valor!==null&&Number.isFinite(valor));
+ const maiorValor=valores.length?Math.max(...valores):0;
+ const maximo=Math.max(150,Math.ceil(maiorValor/50)*50);
+ const comprimento=251.327; // comprimento do arco semicircular
+ const container=$('areaVelocimetrosCostura');
+
+ container.innerHTML=itens.map(item=>{
+  const valor=item.desempenho===null||item.desempenho===undefined||item.desempenho===''?null:Number(item.desempenho)*100;
+  const valido=valor!==null&&Number.isFinite(valor);
+  const percentual=valido?Math.max(0,Math.min(maximo,valor)):0;
+  const progresso=comprimento*(percentual/maximo);
+  const restante=comprimento-progresso;
+  const cor=!valido?'#647b90':valor>=100?'#22b879':valor>=70?'#e2a52e':'#e05252';
+  const texto=valido?fmtN(valor)+'%':'N/D';
+  const status=!valido?'SEM REGISTRO':valor>=100?'META ATINGIDA':valor>=70?'EM EVOLUÇÃO':'ABAIXO DA META';
+  const nome=String(item.nome).trim();
+  return `
+   <div class="velocimetro-card">
+    <div class="velocimetro-nome">${esc(nome)}</div>
+    <svg class="velocimetro-svg" viewBox="0 0 200 122" role="img" aria-label="${esc(nome)}: ${esc(texto)}">
+     <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="#29465f" stroke-width="13" stroke-linecap="round"/>
+     <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="${cor}" stroke-width="13" stroke-linecap="round"
+      stroke-dasharray="${progresso.toFixed(2)} ${restante.toFixed(2)}"/>
+     <text x="100" y="83" text-anchor="middle" class="velocimetro-valor">${esc(texto)}</text>
+     <text x="18" y="119" text-anchor="start" class="velocimetro-escala">0%</text>
+     <text x="182" y="119" text-anchor="end" class="velocimetro-escala">${fmtN(maximo)}%</text>
+    </svg>
+    <div class="velocimetro-status" style="color:${cor}">${status}</div>
+   </div>`;
+ }).join('');
+}
+
+/* =====================================================
 RENDERIZAÇÃO PRINCIPAL
 */
 
@@ -795,6 +861,10 @@ document.querySelectorAll('.kpi')[4].querySelector('.rotulo').textContent='DESEM
 document.querySelectorAll('.kpi')[4].querySelector('.detalhe').textContent='Média de todos os registros da planilha';
 
 $('painelDesempenho').style.display=temDesempenho?'block':'none';
+$('areaVelocimetrosCostura').style.display='none';
+$('areaGraficoDesempenho').style.display='block';
+$('tituloDesempenho').textContent='Desempenho por item';
+$('subtituloDesempenho').textContent='Desempenho médio por produto, sem duplicar nomes';
 
 $('rotulo1').textContent='PRODUTOS ÚNICOS';
 
@@ -1003,45 +1073,88 @@ borderRadius:5
 ],{horizontal:true});
 
 if(temDesempenho){
+ if(setorAtual==='costura'){
+  const quantidadeItens=dados.filter(r=>String(r.nome||'').trim()!=='').length;
+  $('tituloDesempenho').textContent=quantidadeItens>5
+   ?'Desempenho por item'
+   :'Desempenho individual por serviço';
 
-const perf=dados.map(r=>
-r.desempenho===null?null:Number(r.desempenho)*100
-);
+  if(quantidadeItens>5){
+   // Acima de cinco itens: somente gráfico, sem repetir em velocímetros.
+   $('subtituloDesempenho').textContent='Desempenho médio por produto, sem duplicar nomes';
+   $('areaGraficoDesempenho').style.display='block';
+   $('areaVelocimetrosCostura').style.display='none';
 
-criarChart('graficoDesempenho','bar',labels,[
-{
-label:'Desempenho médio (%)',
-data:perf,
-backgroundColor:'#e05252',
-borderRadius:5
-}
-],{
+   const perf=dados.map(r=>
+    r.desempenho===null?null:Number(r.desempenho)*100
+   );
+   criarChart('graficoDesempenho','bar',labels,[
+   {
+    label:'Desempenho médio (%)',
+    data:perf,
+    backgroundColor:'#e05252',
+    borderRadius:5
+   }
+   ],{
+    horizontal:true,
+    options:{
+     scales:{
+      x:{
+       beginAtZero:true,
+       grid:{display:false},
+       ticks:{callback:v=>v+'%'}
+      },
+      y:{grid:{display:false}}
+     },
+     plugins:{
+      tooltip:{
+       callbacks:{
+        label:c=>c.raw===null?'Sem indicador':fmtN(c.raw)+'%'
+       }
+      }
+     }
+    }
+   });
+  }else{
+   // Até cinco itens: somente velocímetros, sem gráfico.
+   $('subtituloDesempenho').textContent='Desempenho individual dos itens produzidos na Costura';
+   $('areaGraficoDesempenho').style.display='none';
+   $('areaVelocimetrosCostura').style.display='grid';
+   renderVelocimetrosCostura(dados);
+  }
+ }else{
+  const perf=dados.map(r=>
+   r.desempenho===null?null:Number(r.desempenho)*100
+  );
 
-horizontal:true,
-
-options:{
-
-scales:{
-x:{
-beginAtZero:true,
-grid:{display:false},
-ticks:{callback:v=>v+'%'}
-},
-y:{grid:{display:false}}
-},
-
-plugins:{
-tooltip:{
-callbacks:{
-label:c=>c.raw===null?'Sem indicador':fmtN(c.raw)+'%'
-}
-}
-}
-
-}
-
-});
-
+  criarChart('graficoDesempenho','bar',labels,[
+  {
+   label:'Desempenho médio (%)',
+   data:perf,
+   backgroundColor:'#e05252',
+   borderRadius:5
+  }
+  ],{
+   horizontal:true,
+   options:{
+    scales:{
+     x:{
+      beginAtZero:true,
+      grid:{display:false},
+      ticks:{callback:v=>v+'%'}
+     },
+     y:{grid:{display:false}}
+    },
+    plugins:{
+     tooltip:{
+      callbacks:{
+       label:c=>c.raw===null?'Sem indicador':fmtN(c.raw)+'%'
+      }
+     }
+    }
+   }
+  });
+ }
 }
 
 const resumoLabels=['Produtos únicos','Unidades','Ritmo médio'];
