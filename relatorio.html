@@ -1411,10 +1411,28 @@ const normalizar=v=>
 String(v??'').trim().toLocaleUpperCase('pt-BR');
 
 // O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
-// AN* e IN* são Não Estéril; todos os demais códigos são Estéril.
-const ehNaoEsteril=r=>{
-const codigo=normalizar(r.produto);
-return codigo.startsWith('AN') || codigo.startsWith('IN')codigo.startsWith('CBN') || codigo.startsWith('CA')codigo.startsWith('CP') || codigo.startsWith('BO')codigo.startsWith('KC') || codigo.startsWith('PR')codigo.startsWith('TO') || codigo.startsWith('FR')codigo.startsWith('TL') || codigo.startsWith('GO')codigo.startsWith('MA') || codigo.startsWith('MN');
+// AN*, IN*, CBN*, CA*, CP*, BO*, KC*, PR*, TO*, FR*, TL*, GO*, MA* e MN* são Não Estéril.
+// Todos os demais códigos são Estéril.
+
+const ehNaoEsteril = r => {
+    const codigo = normalizar(r.produto);
+
+    return (
+        codigo.startsWith('AN') ||
+        codigo.startsWith('IN') ||
+        codigo.startsWith('CBN') ||
+        codigo.startsWith('CA') ||
+        codigo.startsWith('CP') ||
+        codigo.startsWith('BO') ||
+        codigo.startsWith('KC') ||
+        codigo.startsWith('PR') ||
+        codigo.startsWith('TO') ||
+        codigo.startsWith('FR') ||
+        codigo.startsWith('TL') ||
+        codigo.startsWith('GO') ||
+        codigo.startsWith('MA') ||
+        codigo.startsWith('MN')
+    );
 };
 const registrosE=registros.filter(r=>!ehNaoEsteril(r));
 const registrosNE=registros.filter(ehNaoEsteril);
