@@ -385,7 +385,7 @@ Escolha as datas e clique em “Aplicar período”.
 <article class="painel" id="painelDesempenho">
 <h2 id="tituloDesempenho">Desempenho por item</h2>
 <p class="sub" id="subtituloDesempenho">Desempenho médio por produto, sem duplicar nomes</p>
-<div id="areaVelocimetrosCostura" class="velocimetros-costura" style="display:none" aria-label="Desempenho individual dos cinco serviços da Costura"></div>
+<div id="areaVelocimetrosCostura" class="velocimetros-costura" style="display:none" aria-label="Desempenho por serviço da Costura"></div>
 <div class="canvas-wrap" id="areaGraficoDesempenho">
 <canvas id="graficoDesempenho"></canvas>
 </div>
@@ -814,9 +814,8 @@ function renderVelocimetrosCostura(dados){
   const percentual=valido?Math.max(0,Math.min(maximo,valor)):0;
   const progresso=comprimento*(percentual/maximo);
   const restante=comprimento-progresso;
-  const cor=!valido?'#647b90':valor>=100?'#22b879':valor>=70?'#e2a52e':'#e05252';
+  const cor=!valido?'#647b90':valor>=85?'#22b879':valor>=75?'#e2a52e':'#e05252';
   const texto=valido?fmtN(valor)+'%':'N/D';
-  const status=!valido?'SEM REGISTRO':valor>=100?'META ATINGIDA':valor>=70?'EM EVOLUÇÃO':'ABAIXO DA META';
   const nome=String(item.nome).trim();
   return `
    <div class="velocimetro-card">
@@ -829,7 +828,6 @@ function renderVelocimetrosCostura(dados){
      <text x="18" y="119" text-anchor="start" class="velocimetro-escala">0%</text>
      <text x="182" y="119" text-anchor="end" class="velocimetro-escala">${fmtN(maximo)}%</text>
     </svg>
-    <div class="velocimetro-status" style="color:${cor}">${status}</div>
    </div>`;
  }).join('');
 }
@@ -863,7 +861,7 @@ document.querySelectorAll('.kpi')[4].querySelector('.detalhe').textContent='Méd
 $('painelDesempenho').style.display=temDesempenho?'block':'none';
 $('areaVelocimetrosCostura').style.display='none';
 $('areaGraficoDesempenho').style.display='block';
-$('tituloDesempenho').textContent='Desempenho por item';
+$('tituloDesempenho').textContent='Desempenho por serviço';
 $('subtituloDesempenho').textContent='Desempenho médio por produto, sem duplicar nomes';
 
 $('rotulo1').textContent='PRODUTOS ÚNICOS';
@@ -1075,12 +1073,10 @@ borderRadius:5
 if(temDesempenho){
  if(setorAtual==='costura'){
   const quantidadeItens=dados.filter(r=>String(r.nome||'').trim()!=='').length;
-  $('tituloDesempenho').textContent=quantidadeItens>5
-   ?'Desempenho por item'
-   :'Desempenho individual por serviço';
+  $('tituloDesempenho').textContent='Desempenho por serviço';
 
-  if(quantidadeItens>5){
-   // Acima de cinco itens: somente gráfico, sem repetir em velocímetros.
+  if(quantidadeItens>10){
+   // Acima de dez itens: somente gráfico, sem repetir em velocímetros.
    $('subtituloDesempenho').textContent='Desempenho médio por produto, sem duplicar nomes';
    $('areaGraficoDesempenho').style.display='block';
    $('areaVelocimetrosCostura').style.display='none';
@@ -1116,8 +1112,8 @@ if(temDesempenho){
     }
    });
   }else{
-   // Até cinco itens: somente velocímetros, sem gráfico.
-   $('subtituloDesempenho').textContent='Desempenho individual dos itens produzidos na Costura';
+   // Até dez itens: somente velocímetros, sem gráfico.
+   $('subtituloDesempenho').textContent='Desempenho dos itens produzidos na Costura';
    $('areaGraficoDesempenho').style.display='none';
    $('areaVelocimetrosCostura').style.display='grid';
    renderVelocimetrosCostura(dados);
