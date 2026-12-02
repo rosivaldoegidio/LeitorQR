@@ -102,7 +102,7 @@ label{color:#b9cde0}
 .graficos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .canvas-wrap{height:340px;position:relative;min-width:0}
 
-/* VELOCÍMETROS — EXCLUSIVOS DO DESEMPENHO DA COSTURA */
+/* VELOCÍMETROS — DESEMPENHO POR SERVIÇO: CORTE, COSTURA E DOBRA */
 .velocimetros-costura{
  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;
  align-items:stretch;margin-top:8px
@@ -385,7 +385,7 @@ Escolha as datas e clique em “Aplicar período”.
 <article class="painel" id="painelDesempenho">
 <h2 id="tituloDesempenho">Desempenho por item</h2>
 <p class="sub" id="subtituloDesempenho">Desempenho médio por produto, sem duplicar nomes</p>
-<div id="areaVelocimetrosCostura" class="velocimetros-costura" style="display:none" aria-label="Desempenho por serviço da Costura"></div>
+<div id="areaVelocimetrosCostura" class="velocimetros-costura" style="display:none" aria-label="Desempenho por serviço"></div>
 <div class="canvas-wrap" id="areaGraficoDesempenho">
 <canvas id="graficoDesempenho"></canvas>
 </div>
@@ -794,9 +794,9 @@ return c;
 }
 
 /* =====================================================
-VELOCÍMETROS DE DESEMPENHO — SOMENTE COSTURA
+VELOCÍMETROS DE DESEMPENHO — CORTE, COSTURA E DOBRA
 */
-function renderVelocimetrosCostura(dados){
+function renderVelocimetrosDesempenho(dados){
  // A quantidade e os nomes dos velocímetros acompanham os itens retornados
  // pela API para o setor Costura; não há lista fixa de serviços.
  const itens=(dados||[]).filter(item=>String(item.nome||'').trim()!=='');
@@ -1071,7 +1071,7 @@ borderRadius:5
 ],{horizontal:true});
 
 if(temDesempenho){
- if(setorAtual==='costura'){
+ if(['corte','costura','dobra'].includes(setorAtual)){
   const quantidadeItens=dados.filter(r=>String(r.nome||'').trim()!=='').length;
   $('tituloDesempenho').textContent='Desempenho por serviço';
 
@@ -1113,10 +1113,10 @@ if(temDesempenho){
    });
   }else{
    // Até dez itens: somente velocímetros, sem gráfico.
-   $('subtituloDesempenho').textContent='Desempenho dos itens produzidos na Costura';
+   $('subtituloDesempenho').textContent='Desempenho dos serviços produzidos no setor';
    $('areaGraficoDesempenho').style.display='none';
    $('areaVelocimetrosCostura').style.display='grid';
-   renderVelocimetrosCostura(dados);
+   renderVelocimetrosDesempenho(dados);
   }
  }else{
   const perf=dados.map(r=>
