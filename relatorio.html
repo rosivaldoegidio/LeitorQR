@@ -126,6 +126,20 @@ label{color:#b9cde0}
 @media(max-width:650px){.velocimetros-costura{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.velocimetro-card{padding:11px 6px}}
 @media(max-width:380px){.velocimetro-nome{font-size:10px}.velocimetro-valor{font-size:18px}}
 
+/* TEMPO MÉDIO DE SELAGEM — EXCLUSIVO DA EMBALAGEM */
+.tempo-selagem-grupos{display:grid;grid-template-columns:1fr;gap:13px;margin-top:10px}
+.tempo-selagem-colaborador{border:1px solid #294760;border-radius:14px;padding:14px;background:#0b2137}
+.tempo-selagem-colaborador-titulo{font-size:15px;font-weight:900;letter-spacing:.03em;color:#fff;margin:0 0 11px}
+.tempo-selagem-produtos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tempo-selagem-produto{border:1px solid #34536d;border-radius:11px;padding:12px;background:linear-gradient(145deg,#14334e,#0d2339);min-width:0}
+.tempo-selagem-codigo{font-size:12px;font-weight:850;color:#cfe4f5;overflow-wrap:anywhere}
+.tempo-selagem-media{font-size:clamp(23px,3vw,30px);font-weight:950;color:#22b879;line-height:1.2;margin:9px 0 4px}
+.tempo-selagem-legenda{font-size:10px;color:#a9bfd2;font-weight:700;letter-spacing:.04em}
+.tempo-selagem-amostra{font-size:11px;color:#d7e6f4;margin-top:8px}
+.tempo-selagem-vazio{padding:20px;border:1px dashed #34536d;border-radius:12px;color:#a9bfd2;text-align:center;font-size:12px}
+@media(max-width:650px){.tempo-selagem-produtos{grid-template-columns:repeat(2,minmax(0,1fr))}.tempo-selagem-colaborador{padding:11px}.tempo-selagem-produto{padding:10px}}
+@media(max-width:390px){.tempo-selagem-produtos{grid-template-columns:1fr}}
+
 /* TABELAS */
 .tabela-painel{margin-top:14px}
 .tabela-wrap{overflow:auto;max-height:480px;border:1px solid #29465f;border-radius:12px}
@@ -388,6 +402,14 @@ Escolha as datas e clique em “Aplicar período”.
 <div id="areaVelocimetrosCostura" class="velocimetros-costura" style="display:none" aria-label="Desempenho por serviço"></div>
 <div class="canvas-wrap" id="areaGraficoDesempenho">
 <canvas id="graficoDesempenho"></canvas>
+</div>
+</article>
+
+<article class="painel" id="painelTempoSelagemEmbalagem" style="display:none;grid-column:1/-1">
+<h2>Tempo médio de selagem por colaborador e produto</h2>
+<p class="sub">Cada duração é calculada do início de uma selagem até o início da próxima selagem do mesmo colaborador. As leituras do mesmo produto são agrupadas em uma média.</p>
+<div id="areaTemposMediosSelagemEmbalagem" class="tempo-selagem-grupos">
+<div class="tempo-selagem-vazio">Aguardando dados de selagem...</div>
 </div>
 </article>
 
@@ -859,6 +881,7 @@ document.querySelectorAll('.kpi')[4].querySelector('.rotulo').textContent='DESEM
 document.querySelectorAll('.kpi')[4].querySelector('.detalhe').textContent='Média de todos os registros da planilha';
 
 $('painelDesempenho').style.display=temDesempenho?'block':'none';
+$('painelTempoSelagemEmbalagem').style.display='none';
 $('areaVelocimetrosCostura').style.display='none';
 $('areaGraficoDesempenho').style.display='block';
 $('tituloDesempenho').textContent='Desempenho por serviço';
@@ -1377,6 +1400,59 @@ label:c=>c.dataset.label+': '+(c.datasetIndex===1?(lotesGrafico[c.dataIndex].cai
 });
 }
 
+
+/* =====================================================
+TEMPO MÉDIO DE SELAGEM — EXCLUSIVO DA EMBALAGEM
+*/
+function formatarDuracaoSelagem(minutos){
+const totalSegundos=Math.max(0,Math.round(Number(minutos)*60));
+const horas=Math.floor(totalSegundos/3600);
+const minutosInteiros=Math.floor((totalSegundos%3600)/60);
+const segundos=totalSegundos%60;
+if(horas>0) return horas+' h '+String(minutosInteiros).padStart(2,'0')+' min';
+if(minutosInteiros>0) return minutosInteiros+' min '+String(segundos).padStart(2,'0')+' s';
+return segundos+' s';
+}
+
+function renderTemposMediosSelagemEmbalagem(registros){
+const grupos=new Map();
+(registros||[]).forEach(r=>{
+const operador=String(r.operador||'').trim();
+const produto=String(r.produto||'').trim();
+const minutos=Number(r.tempoSelagemMinutos);
+if(!operador||!produto||!Number.isFinite(minutos)||minutos<=0) return;
+const chaveOperador=operador.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
+const chaveProduto=produto.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
+if(!grupos.has(chaveOperador)) grupos.set(chaveOperador,{nome:operador.split(/\s+/)[0],produtos:new Map()});
+const colaborador=grupos.get(chaveOperador);
+if(!colaborador.produtos.has(chaveProduto)) colaborador.produtos.set(chaveProduto,{codigo:produto,total:0,quantidade:0});
+const item=colaborador.produtos.get(chaveProduto);
+item.total+=minutos;
+item.quantidade++;
+});
+
+const colaboradores=Array.from(grupos.values()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
+const container=$('areaTemposMediosSelagemEmbalagem');
+if(!colaboradores.length){
+container.innerHTML='<div class="tempo-selagem-vazio">Não há intervalos completos de selagem para os colaboradores e horários selecionados. A última leitura de cada colaborador, sem uma próxima leitura, não entra no cálculo.</div>';
+return;
+}
+container.innerHTML=colaboradores.map(colaborador=>{
+const produtos=Array.from(colaborador.produtos.values()).sort((a,b)=>a.codigo.localeCompare(b.codigo,'pt-BR',{sensitivity:'base'}));
+return '<section class="tempo-selagem-colaborador">'+
+'<h3 class="tempo-selagem-colaborador-titulo">'+esc(colaborador.nome)+'</h3>'+
+'<div class="tempo-selagem-produtos">'+produtos.map(item=>{
+const media=item.total/item.quantidade;
+return '<article class="tempo-selagem-produto">'+
+'<div class="tempo-selagem-codigo">'+esc(item.codigo)+'</div>'+
+'<div class="tempo-selagem-legenda">TEMPO MÉDIO DE EXECUÇÃO</div>'+
+'<div class="tempo-selagem-media">'+esc(formatarDuracaoSelagem(media))+'</div>'+
+'<div class="tempo-selagem-amostra">'+fmtN(item.quantidade)+' selagem(ns) consideradas</div>'+
+'</article>';
+}).join('')+'</div></section>';
+}).join('');
+}
+
 function renderEmbalagem(dados){
 
 const todosRegistros=cache.embalagem||[];
@@ -1411,27 +1487,10 @@ const normalizar=v=>
 String(v??'').trim().toLocaleUpperCase('pt-BR');
 
 // O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
-// AN*, IN*, CBN*, CA*, CP*, BO*, PR*, TO*, FR*, TL*, GO*, MA* e MN* são Não Estéril.
-// Todos os demais códigos são Estéril.
-
-const ehNaoEsteril = r => {
-    const codigo = normalizar(r.produto);
-
-    return (
-        codigo.startsWith('AN') ||
-        codigo.startsWith('IN') ||
-        codigo.startsWith('CBN') ||
-        codigo.startsWith('CA') ||
-        codigo.startsWith('CP') ||
-        codigo.startsWith('BO') ||
-        codigo.startsWith('PR') ||
-        codigo.startsWith('TO') ||
-        codigo.startsWith('FR') ||
-        codigo.startsWith('TL') ||
-        codigo.startsWith('GO') ||
-        codigo.startsWith('MA') ||
-        codigo.startsWith('MN')
-    );
+// AN* e IN* são Não Estéril; todos os demais códigos são Estéril.
+const ehNaoEsteril=r=>{
+const codigo=normalizar(r.produto);
+return codigo.startsWith('AN') || codigo.startsWith('IN');
 };
 const registrosE=registros.filter(r=>!ehNaoEsteril(r));
 const registrosNE=registros.filter(ehNaoEsteril);
@@ -1517,6 +1576,8 @@ cards[4].querySelector('.detalhe').textContent='Valor da célula AH7';
 
 $('kpiOutrosLinha').style.display='none';
 $('painelDesempenho').style.display='none';
+$('painelTempoSelagemEmbalagem').style.display='block';
+renderTemposMediosSelagemEmbalagem(registros);
 
 $('tituloUnidades').textContent='Unidades embaladas por produto (E + NE)';
 $('tituloRitmo').textContent='Lotes embalados E';
