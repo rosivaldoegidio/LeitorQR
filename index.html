@@ -7,6 +7,13 @@
 <title>📦 Leitor de Etq. de Caixa</title>
 <style>
 body{font-family:Arial;max-width:500px;margin:40px auto;padding:20px}
+
+.selagem-painel{display:none;margin:18px 0;padding:16px;border:2px solid #16865b;border-radius:12px;background:#effaf4}
+.selagem-painel h3{margin:0 0 10px;color:#11633f}
+.selagem-dado{margin:6px 0;font-size:15px}
+#btnFinalizarSelagem{background:#16865b;color:#fff;border:0;border-radius:8px;font-weight:bold;font-size:20px;padding:18px;cursor:pointer}
+#btnFinalizarSelagem:disabled{opacity:.6}
+.selagem-status{margin-top:10px;font-weight:bold}
 h2{margin:10px 0 20px 0;text-align:center;color:#333;font-size:28px;font-weight:bold}
 input{width:100%;padding:12px;font-size:18px;box-sizing:border-box}
 button{width:100%;margin-top:15px;padding:15px;font-size:18px}
@@ -57,6 +64,16 @@ button{width:100%;margin-top:15px;padding:15px;font-size:18px}
 <button onclick="abrirCamera()">Abrir câmera</button>
 <div id="reader"></div>
 
+<div id="painelSelagemAtiva" class="selagem-painel">
+  <h3>🔒 SELAGEM EM ANDAMENTO</h3>
+  <div class="selagem-dado"><b>Operador:</b> <span id="selagemOperador"></span></div>
+  <div class="selagem-dado"><b>Produto:</b> <span id="selagemProduto"></span></div>
+  <div class="selagem-dado"><b>Lote:</b> <span id="selagemLote"></span></div>
+  <div class="selagem-dado"><b>Início:</b> <span id="selagemInicio"></span></div>
+  <button id="btnFinalizarSelagem" type="button" onclick="finalizarSelagem()">FINALIZAR SELAGEM</button>
+  <div id="statusFinalizacaoSelagem" class="selagem-status"></div>
+</div>
+
 <div id="setores" style="display:none; text-align:center; margin-top:20px;">
   <h3>Selecione o setor</h3>
   <button onclick="enviarSetor('Corte')">Corte</button>
@@ -70,6 +87,96 @@ button{width:100%;margin-top:15px;padding:15px;font-size:18px}
 
 <script>
 const URL_API = "https://script.google.com/macros/s/AKfycbzSzPQ4juT8DqWycGJFvyjylz6YmXpvoYsk2nMGHLQJlGIYdMdBOZHcgIIaPl6sZawKCQ/exec";
+
+let selagemAbertaNoCelular = false;
+
+function formatarDataHoraSelagem(valor) {
+  if (!valor) return "—";
+  const d = new Date(valor);
+  return isNaN(d.getTime()) ? String(valor) : d.toLocaleString("pt-BR", {hour12:false});
+}
+
+function formatarDuracaoNoCelular(minutos) {
+  if (!Number.isFinite(minutos) || minutos < 0) return "—";
+  const s = Math.round(minutos * 60);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const resto = s % 60;
+  return h ? h + " h " + m + " min " + resto + " s" :
+    (m ? m + " min " + resto + " s" : resto + " s");
+}
+
+function exibirSelagemAberta(dados) {
+  selagemAbertaNoCelular = !!(dados && dados.aberta);
+  const painel = document.getElementById("painelSelagemAtiva");
+  const botaoCamera = document.querySelector('button[onclick="abrirCamera()"]');
+  if (!selagemAbertaNoCelular) {
+    painel.style.display = "none";
+    if (botaoCamera) botaoCamera.disabled = false;
+    return;
+  }
+  document.getElementById("selagemOperador").textContent = dados.operador || "";
+  document.getElementById("selagemProduto").textContent = dados.produto || "";
+  document.getElementById("selagemLote").textContent = dados.lote || "";
+  document.getElementById("selagemInicio").textContent = formatarDataHoraSelagem(dados.inicio);
+  document.getElementById("statusFinalizacaoSelagem").textContent =
+    "Finalize esta caixa antes de iniciar outra.";
+  painel.style.display = "block";
+  if (botaoCamera) botaoCamera.disabled = true;
+}
+
+async function consultarSelagemAberta() {
+  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+  if (!deviceId) { exibirSelagemAberta(null); return false; }
+  try {
+    const r = await fetch(URL_API + "?acao=consultarSelagem&deviceId=" + encodeURIComponent(deviceId), {cache:"no-store"});
+    const d = await r.json();
+    if (d && d.ok) { exibirSelagemAberta(d); return !!d.aberta; }
+    return false;
+  } catch (e) {
+    document.getElementById("resultado").textContent =
+      "Não foi possível consultar a selagem em andamento. Confira a conexão.";
+    return selagemAbertaNoCelular;
+  }
+}
+
+async function finalizarSelagem() {
+  const botao = document.getElementById("btnFinalizarSelagem");
+  const status = document.getElementById("statusFinalizacaoSelagem");
+  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+  if (!deviceId) { status.textContent = "Operador não identificado."; confirmarErro(); return; }
+  if (!confirm("Confirma o término da selagem desta caixa?")) return;
+
+  botao.disabled = true;
+  status.textContent = "Registrando horário de término...";
+  try {
+    const r = await fetch(URL_API + "?acao=finalizarSelagem&deviceId=" + encodeURIComponent(deviceId));
+    const t = await r.text();
+    if (t.startsWith("OK|")) {
+      const p = t.split("|");
+      exibirSelagemAberta(null);
+      document.getElementById("resultado").innerHTML =
+        "✅ <b>SELAGEM FINALIZADA!</b><br><br>📦 Produto: " + p[2] +
+        "<br>📋 Lote: " + p[1] + "<br>⏱️ Tempo real: " +
+        formatarDuracaoNoCelular(Number(p[3]));
+      confirmarSucesso();
+      if (document.getElementById("setor").value === "Embalagem" &&
+          document.getElementById("tipoCorte").value === "selagem") {
+        if (!html5QrCode) await abrirCamera();
+        else { podeLer = true; iniciarLeitura(); reiniciarTemporizador(); }
+      }
+    } else {
+      status.textContent = "Não foi possível finalizar: " + t;
+      confirmarErro();
+    }
+  } catch (e) {
+    status.textContent = "Falha de comunicação. Consulte a operação antes de tentar novamente.";
+    confirmarErro();
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 
 // Identificador persistente do navegador usado somente no piloto EMBALAGEM.
 const CHAVE_DEVICE_EMBALAGEM = "bahia_embalagem_device_id_v1";
@@ -205,6 +312,11 @@ document.getElementById("tipoCorte").addEventListener("change", async function()
     if (document.getElementById("setor").value === "Embalagem") {
       const autorizado = await verificarVinculoEmbalagem();
       if (!autorizado) return;
+      if (this.value === "selagem" && await consultarSelagemAberta()) {
+        document.getElementById("resultado").innerHTML =
+          "⚠ Existe uma caixa com selagem em andamento. Finalize-a no botão abaixo antes de iniciar outra.";
+        return;
+      }
     }
     await abrirCamera();
   } else {
@@ -408,6 +520,12 @@ async function abrirCamera(){
   }
 
   const tipo = document.getElementById("tipoCorte").value;
+
+  if (setor === "Embalagem" && tipo === "selagem" && selagemAbertaNoCelular) {
+    document.getElementById("resultado").innerHTML =
+      "Finalize a selagem em andamento antes de iniciar outra caixa.";
+    return;
+  }
   if (tipo === "") {
     alert("Selecione uma etapa.");
     return;
@@ -504,7 +622,16 @@ function iniciarLeitura(){
           const linha = partes[1];
           const lote = partes[2];
 
-          if (partes.length >= 4 && partes[3] === "META") {
+          if (setor === "Embalagem" && tipo === "selagem") {
+            document.getElementById("resultado").innerHTML =
+              "▶️ <b>SELAGEM INICIADA!</b><br><br>📦 Produto: " +
+              (partes[3] || "PRODUTO NÃO IDENTIFICADO") +
+              "<br>📋 Lote: " + lote +
+              "<br>⏱️ Início: " + formatarDataHoraSelagem(partes[4]) +
+              "<br><br>Finalize esta caixa no botão verde.";
+            await consultarSelagemAberta();
+            confirmarSucesso();
+          } else if (partes.length >= 4 && partes[3] === "META") {
             document.getElementById("resultado").innerHTML =
               "🎉 <b>LOTE FINALIZADO!</b><br><br>✅ Meta de caixas atingida.<br><br>📦 Lote: " +
               lote + "<br>📍 Linha: C" + linha;
@@ -520,16 +647,23 @@ function iniciarLeitura(){
         } else {
           document.getElementById("resultado").innerHTML = texto;
           confirmarErro();
+          if (setor === "Embalagem" && tipo === "selagem" &&
+              texto.startsWith("SELAGEM_JA_ABERTA|")) {
+            await consultarSelagemAberta();
+          }
         }
 
         await html5QrCode.stop();
         podeLer = true;
-        setTimeout(function(){
-          if (html5QrCode) {
-            iniciarLeitura();
-            reiniciarTemporizador();
-          }
-        },2000);
+        if (!(setor === "Embalagem" && tipo === "selagem" &&
+              (texto.startsWith("OK|") || texto.startsWith("SELAGEM_JA_ABERTA|")))) {
+          setTimeout(function(){
+            if (html5QrCode) {
+              iniciarLeitura();
+              reiniciarTemporizador();
+            }
+          },2000);
+        }
       } catch(e) {
         document.getElementById("resultado").innerHTML = "ERRO: " + e;
         confirmarErro();
