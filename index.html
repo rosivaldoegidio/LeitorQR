@@ -150,7 +150,7 @@ async function finalizarSelagem() {
   botao.disabled = true;
   status.textContent = "Registrando horário de término...";
   try {
-    const r = await fetch(URL_API + "?acao=finalizarSelagem&deviceId=" + encodeURIComponent(deviceId));
+    const r = await fetch(URL_API + "?acao=finalizarSelagem&deviceId=" + encodeURIComponent(deviceId), {cache:"no-store"});
     const t = await r.text();
     if (t.startsWith("OK|")) {
       const p = t.split("|");
@@ -687,6 +687,44 @@ function iniciarLeitura(){
     html5QrCode = null;
   });
 }
+// Ao voltar do descanso/bloqueio de tela, consulta novamente o servidor.
+// A operação é recuperada pelo deviceId persistente e não pelo estado em memória.
+let consultaSelagemEmRetornoEmAndamento = false;
+
+async function recuperarSelagemAoRetornar() {
+  if (consultaSelagemEmRetornoEmAndamento) return;
+  if (document.visibilityState && document.visibilityState !== "visible") return;
+
+  const setor = document.getElementById("setor");
+  const etapa = document.getElementById("tipoCorte");
+  if (!setor || !etapa || setor.value !== "Embalagem" || etapa.value !== "selagem") return;
+
+  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+  if (!deviceId) return;
+
+  consultaSelagemEmRetornoEmAndamento = true;
+  try {
+    await consultarSelagemAberta();
+  } finally {
+    consultaSelagemEmRetornoEmAndamento = false;
+  }
+}
+
+document.addEventListener("visibilitychange", function() {
+  if (document.visibilityState === "visible") {
+    recuperarSelagemAoRetornar();
+  }
+});
+
+window.addEventListener("pageshow", function() {
+  recuperarSelagemAoRetornar();
+});
+
+// Recupera também se a página for recarregada enquanto a selagem estiver aberta.
+window.addEventListener("load", function() {
+  recuperarSelagemAoRetornar();
+});
+
 </script>
 </body>
 </html>
