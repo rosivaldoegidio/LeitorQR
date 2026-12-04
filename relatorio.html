@@ -168,7 +168,7 @@ label{color:#b9cde0}
 .selagem-status-outro{background:#647b9022;border:1px solid #647b9088;color:#c4d2df}
 .selagem-bloco{border:1px solid #34536d;background:#102943;border-radius:12px;padding:13px;margin-top:10px}
 .selagem-bloco-titulo{font-size:10px;color:#9fb5c9;font-weight:900;letter-spacing:.09em;margin-bottom:11px}
-.selagem-operacao-detalhes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.selagem-operacao-detalhes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .selagem-campo{min-width:0}
 .selagem-campo span{display:block;font-size:10px;color:#a9bfd2;font-weight:900;letter-spacing:.045em;margin-bottom:6px}
 .selagem-campo strong{display:block;font-size:clamp(15px,1.5vw,19px);color:#fff;font-weight:950;overflow-wrap:anywhere;line-height:1.2}
@@ -1875,6 +1875,7 @@ function renderMonitorSelagem(resposta){
     const produto=op&&op.produto?op.produto:'—';
     const lote=op&&op.lote?op.lote:'—';
     const duracao=finalizada?(op.duracaoK||'—'):'Em andamento';
+    const ultimoRegistro=op&&op.horaUltimoRegistro?op.horaUltimoRegistro:'—';
     return '<article class="selagem-operador-resumo">'+
       '<div class="selagem-operador-cabecalho">'+
         '<div class="selagem-operador-nome">'+esc(item.nome||'—')+'</div>'+
@@ -1885,6 +1886,7 @@ function renderMonitorSelagem(resposta){
           '<div class="selagem-campo"><span>Produto</span><strong>'+esc(produto)+'</strong></div>'+
           '<div class="selagem-campo"><span>Lote</span><strong>'+esc(lote)+'</strong></div>'+
           '<div class="selagem-campo '+(finalizada?'selagem-campo-destaque':'')+'"><span>Duração</span><strong>'+esc(duracao)+'</strong></div>'+
+          '<div class="selagem-campo"><span>Último Registro</span><strong>'+esc(ultimoRegistro)+'</strong></div>'+
         '</div>'+
       '</div>'+
       '<div class="selagem-bloco">'+
