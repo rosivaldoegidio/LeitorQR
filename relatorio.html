@@ -144,6 +144,37 @@ label{color:#b9cde0}
 @media(max-width:650px){.tempo-selagem-produtos{grid-template-columns:repeat(2,minmax(0,1fr))}.tempo-selagem-colaborador{padding:11px}.tempo-selagem-produto{padding:10px}}
 @media(max-width:390px){.tempo-selagem-produtos{grid-template-columns:1fr}}
 
+/* MONITORAMENTO DE SELAGEM — SUBPAINEL EXCLUSIVO DA EMBALAGEM */
+.subaba-selagem{display:none}
+#painelMonitorSelagem{display:none;grid-column:1/-1}
+.selagem-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.selagem-topo h2{font-size:18px;margin:0;color:#fff}
+.selagem-data{font-size:12px;color:#a9bfd2;font-weight:750}
+.selagem-atualizacao{font-size:11px;color:#8cf0bd;margin-top:4px}
+.selagem-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px;margin-bottom:18px}
+.selagem-operador-resumo{border:1px solid #34536d;border-radius:13px;background:#0b2137;padding:13px;min-width:0}
+.selagem-operador-nome{font-size:14px;font-weight:900;color:#fff;margin-bottom:10px;overflow-wrap:anywhere}
+.selagem-resumo-indicadores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.selagem-resumo-indicador{background:#102943;border:1px solid #294760;border-radius:9px;padding:9px;min-width:0}
+.selagem-resumo-indicador strong{display:block;font-size:21px;font-weight:950;color:#fff;line-height:1.2}
+.selagem-resumo-indicador span{display:block;font-size:9px;color:#a9bfd2;font-weight:800;letter-spacing:.05em;margin-top:4px}
+.selagem-secao-titulo{font-size:13px;font-weight:900;color:#d7e6f4;letter-spacing:.07em;margin:18px 0 10px}
+.selagem-operacoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:11px}
+.selagem-operacao{border:1px solid #34536d;border-radius:13px;background:linear-gradient(145deg,#14334e,#0d2339);padding:13px;min-width:0}
+.selagem-operacao-cabecalho{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:11px}
+.selagem-operador{font-size:14px;font-weight:900;color:#fff;overflow-wrap:anywhere}
+.selagem-status{display:inline-flex;align-items:center;border-radius:30px;padding:5px 9px;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.selagem-status-andamento{background:#e2a52e22;border:1px solid #e2a52e88;color:#ffd77a}
+.selagem-status-finalizada{background:#22b87922;border:1px solid #22b87988;color:#8cf0bd}
+.selagem-status-outro{background:#647b9022;border:1px solid #647b9088;color:#c4d2df}
+.selagem-operacao-detalhes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.selagem-campo{min-width:0;border-top:1px solid #ffffff14;padding-top:8px}
+.selagem-campo span{display:block;font-size:9px;color:#9fb5c9;font-weight:800;letter-spacing:.05em;margin-bottom:3px}
+.selagem-campo strong{display:block;font-size:12px;color:#f4f8fc;overflow-wrap:anywhere}
+.selagem-vazio{padding:22px;border:1px dashed #34536d;border-radius:12px;color:#a9bfd2;text-align:center;font-size:12px;grid-column:1/-1}
+.selagem-erro{color:#ffdbe3;background:#4a2433;border:1px solid #8b4056;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px}
+@media(max-width:560px){.selagem-operacoes{grid-template-columns:1fr}.selagem-resumo{grid-template-columns:1fr}.selagem-topo{align-items:flex-start}}
+
 /* TABELAS */
 .tabela-painel{margin-top:14px}
 .tabela-wrap{overflow:auto;max-height:480px;border:1px solid #29465f;border-radius:12px}
@@ -251,6 +282,7 @@ tbody tr:hover{background:#ffffff08}
 <button class="btn aba" data-setor="dobra">Dobra</button>
 <button class="btn aba" data-setor="pacote">Pacote</button>
 <button class="btn aba" data-setor="embalagem">Embalagem</button>
+<button class="btn aba subaba-selagem" id="btnSubSelagem" type="button">↳ Selagem</button>
 <button class="btn aba" id="recarregar">↻ Atualizar</button>
 </div>
 <div class="metadados-ocultos" aria-hidden="true">
@@ -259,7 +291,7 @@ tbody tr:hover{background:#ffffff08}
 </div>
 </div>
 
-<section class="painel" style="margin-bottom:16px;padding:14px 17px">
+<section id="painelFiltrosRelatorio" class="painel" style="margin-bottom:16px;padding:14px 17px">
 <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
 
 <div>
@@ -313,7 +345,27 @@ Escolha as datas e clique em “Aplicar período”.
 </div>
 </section>
 
-<section class="cards">
+<section id="painelMonitorSelagem" class="painel">
+  <div class="selagem-topo">
+    <div>
+      <h2>🔒 Monitoramento de Selagem</h2>
+      <div class="selagem-data" id="selagemDataAtual">Data: --/--/----</div>
+      <div class="selagem-atualizacao" id="selagemUltimaAtualizacao">Aguardando primeira consulta...</div>
+    </div>
+    <button type="button" class="btn aba ativa" id="btnAtualizarSelagem">↻ Atualizar agora</button>
+  </div>
+  <div id="selagemMensagemErro" style="display:none"></div>
+  <h3 class="selagem-secao-titulo">ACUMULADO DO DIA POR OPERADOR</h3>
+  <div id="selagemResumoOperadores" class="selagem-resumo">
+    <div class="selagem-vazio">Carregando acumulados do dia...</div>
+  </div>
+  <h3 class="selagem-secao-titulo">OPERAÇÕES DO DIA — STATUS ATUAL</h3>
+  <div id="selagemListaOperacoes" class="selagem-operacoes">
+    <div class="selagem-vazio">Consultando a aba Controle Selagem...</div>
+  </div>
+</section>
+
+<section class="cards" id="cardsGerais">
 
 <article class="kpi">
 <div class="rotulo" id="rotulo1">SERVIÇOS</div>
@@ -374,7 +426,7 @@ Escolha as datas e clique em “Aplicar período”.
   </div>
 </section>
 
-<section class="graficos">
+<section class="graficos" id="areaGraficos">
 
 <article class="painel">
 <h2 id="tituloUnidades">Produção por serviço</h2>
@@ -427,7 +479,7 @@ Escolha as datas e clique em “Aplicar período”.
 
 </section>
 
-<section class="painel tabela-painel">
+<section class="painel tabela-painel" id="painelTabela">
 <h2>Dados detalhados</h2>
 <p class="sub">Todos os serviços do setor selecionado, com valores agrupados por serviço</p>
 <div id="tabela" class="tabela-wrap">
@@ -448,6 +500,10 @@ const REPORT_API_URL='https://script.google.com/macros/s/AKfycbzJDjg9ilk0yz8CCd-
 const cache={};
 let setorAtual='costura';
 let charts=[];
+let modoSelagem=false;
+let timerAtualizacaoSelagem=null;
+let consultaSelagemEmAndamento=false;
+const INTERVALO_ATUALIZACAO_SELAGEM_MS=15000;
 
 // Identidade visual dos gráficos: mantém dados e regras, ajustando apenas a leitura no tema escuro.
 Chart.defaults.color='#a9bfd2';
@@ -518,6 +574,47 @@ document.body.appendChild(s);
 
 });
 
+}
+
+/* =====================================================
+CONSULTA DO MONITORAMENTO DE SELAGEM - SOMENTE EMBALAGEM
+*/
+function consultarSelagemNaApi(data){
+  return new Promise((resolve,reject)=>{
+    const cb='monitor_selagem_cb_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+    const s=document.createElement('script');
+    let done=false;
+    const finalizar=(err,d)=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      delete window[cb];
+      s.remove();
+      err?reject(err):resolve(d);
+    };
+    const timer=setTimeout(()=>finalizar(new Error('Tempo esgotado ao atualizar o monitoramento de Selagem.')),20000);
+    window[cb]=d=>finalizar(null,d);
+    s.onerror=()=>finalizar(new Error('Falha de conexão ao consultar a aba Controle Selagem.'));
+    const qs=new URLSearchParams({
+      callback:cb,
+      acao:'consultarSelagem',
+      setor:'embalagem',
+      data:data,
+      t:String(Date.now())
+    });
+    s.src=REPORT_API_URL+'?'+qs.toString();
+    document.body.appendChild(s);
+  });
+}
+
+function dataHojeLocal(){
+  const agora=new Date();
+  return [agora.getFullYear(),String(agora.getMonth()+1).padStart(2,'0'),String(agora.getDate()).padStart(2,'0')].join('-');
+}
+
+function dataPtBr(iso){
+  const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m?m[3]+'/'+m[2]+'/'+m[1]:String(iso||'—');
 }
 
 /* =====================================================
@@ -863,6 +960,13 @@ RENDERIZAÇÃO PRINCIPAL
 */
 
 function render(){
+
+if(modoSelagem) return;
+$('painelMonitorSelagem').style.display='none';
+$('painelFiltrosRelatorio').style.display='';
+$('cardsGerais').style.display='';
+$('areaGraficos').style.display='';
+$('painelTabela').style.display='';
 
 destroyCharts();
 
@@ -1725,9 +1829,139 @@ return String(v).replace(/[&<>"']/g,c=>({
 }[c]));
 }
 
+function normalizarStatusSelagem(status){
+  return String(status||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleUpperCase('pt-BR');
+}
+
+function statusFinalizadoSelagem(status){
+  const s=normalizarStatusSelagem(status);
+  return s.startsWith('FINALIZ') || s.startsWith('CONCLUI');
+}
+
+function classeStatusSelagem(status){
+  if(statusFinalizadoSelagem(status)) return 'selagem-status-finalizada';
+  if(normalizarStatusSelagem(status).startsWith('EM ANDAMENTO')) return 'selagem-status-andamento';
+  return 'selagem-status-outro';
+}
+
+function renderMonitorSelagem(resposta){
+  const operacoes=Array.isArray(resposta?.operacoes)?resposta.operacoes:[];
+  const data=resposta?.data||dataHojeLocal();
+  $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
+  $('selagemUltimaAtualizacao').textContent='Atualizado em '+new Date().toLocaleTimeString('pt-BR',{hour12:false})+' · atualização automática a cada 15 segundos';
+  $('selagemMensagemErro').style.display='none';
+  $('selagemMensagemErro').textContent='';
+
+  const grupos=new Map();
+  operacoes.forEach(op=>{
+    const operador=String(op.operador||'').trim()||'(sem operador)';
+    const chave=operador.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
+    if(!grupos.has(chave)) grupos.set(chave,{nome:operador,caixas:0,minutos:0});
+    if(statusFinalizadoSelagem(op.status)){
+      const grupo=grupos.get(chave);
+      grupo.caixas+=1; // Uma operação finalizada equivale a uma caixa registrada.
+      grupo.minutos+=Number(op.duracaoMinutos)||0; // Soma exclusivamente a coluna H.
+    }
+  });
+
+  const resumo=Array.from(grupos.values()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
+  $('selagemResumoOperadores').innerHTML=resumo.length?resumo.map(item=>
+    '<article class="selagem-operador-resumo">'+
+      '<div class="selagem-operador-nome">'+esc(item.nome)+'</div>'+
+      '<div class="selagem-resumo-indicadores">'+
+        '<div class="selagem-resumo-indicador"><strong>'+fmtN(item.caixas)+'</strong><span>CAIXAS FINALIZADAS (CONTAGEM DE OPERAÇÕES)</span></div>'+
+        '<div class="selagem-resumo-indicador"><strong>'+esc(formatarDuracaoSelagem(item.minutos))+'</strong><span>TEMPO TOTAL · COLUNA H</span></div>'+
+      '</div>'+
+    '</article>'
+  ).join(''):'<div class="selagem-vazio">Nenhuma operação registrada para hoje.</div>';
+
+  const ordenadas=operacoes.slice().sort((a,b)=>{
+    const ia=instanteRegistro(a.inicio)||0;
+    const ib=instanteRegistro(b.inicio)||0;
+    return ib-ia;
+  });
+
+  $('selagemListaOperacoes').innerHTML=ordenadas.length?ordenadas.map(op=>{
+    const status=String(op.status||'Sem status').trim()||'Sem status';
+    const duracao=String(op.duracao||'').trim()||(Number(op.duracaoMinutos)>0?formatarDuracaoSelagem(op.duracaoMinutos):'—');
+    return '<article class="selagem-operacao">'+
+      '<div class="selagem-operacao-cabecalho">'+
+        '<div class="selagem-operador">'+esc(op.operador||'—')+'</div>'+
+        '<span class="selagem-status '+classeStatusSelagem(status)+'">'+esc(status)+'</span>'+
+      '</div>'+
+      '<div class="selagem-operacao-detalhes">'+
+        '<div class="selagem-campo"><span>PRODUTO</span><strong>'+esc(op.produto||'—')+'</strong></div>'+
+        '<div class="selagem-campo"><span>LOTE</span><strong>'+esc(op.lote||'—')+'</strong></div>'+
+        '<div class="selagem-campo"><span>DURAÇÃO · H</span><strong>'+esc(duracao)+'</strong></div>'+
+        '<div class="selagem-campo"><span>INÍCIO</span><strong>'+esc(op.inicio?textoDataHora(op.inicio):'—')+'</strong></div>'+
+      '</div>'+
+    '</article>';
+  }).join(''):'<div class="selagem-vazio">Nenhuma operação encontrada na aba Controle Selagem para a data de hoje.</div>';
+}
+
+async function atualizarMonitorSelagem(){
+  if(!modoSelagem||consultaSelagemEmAndamento) return;
+  if(document.visibilityState==='hidden') return;
+  consultaSelagemEmAndamento=true;
+  const botao=$('btnAtualizarSelagem');
+  if(botao){botao.disabled=true;}
+  try{
+    const resposta=await consultarSelagemNaApi(dataHojeLocal());
+    if(!resposta||!resposta.ok) throw new Error(resposta?.mensagem||'A API não retornou os dados de Selagem.');
+    if(modoSelagem) renderMonitorSelagem(resposta);
+  }catch(e){
+    if(modoSelagem){
+      $('selagemMensagemErro').style.display='block';
+      $('selagemMensagemErro').className='selagem-erro';
+      $('selagemMensagemErro').textContent='Não foi possível atualizar o monitoramento: '+e.message;
+      $('selagemUltimaAtualizacao').textContent='Aguardando próxima tentativa automática...';
+    }
+  }finally{
+    consultaSelagemEmAndamento=false;
+    if(botao) botao.disabled=false;
+  }
+}
+
+function iniciarAtualizacaoAutomaticaSelagem(){
+  if(timerAtualizacaoSelagem) clearInterval(timerAtualizacaoSelagem);
+  timerAtualizacaoSelagem=setInterval(atualizarMonitorSelagem,INTERVALO_ATUALIZACAO_SELAGEM_MS);
+}
+
+function pararAtualizacaoAutomaticaSelagem(){
+  if(timerAtualizacaoSelagem){
+    clearInterval(timerAtualizacaoSelagem);
+    timerAtualizacaoSelagem=null;
+  }
+}
+
+function selecionarSubSelagem(){
+  if(setorAtual!=='embalagem') return;
+  modoSelagem=true;
+  $('btnSubSelagem').classList.add('ativa');
+  $('painelFiltrosRelatorio').style.display='none';
+  $('cardsGerais').style.display='none';
+  $('cardsEmbalagemSeparados').style.display='none';
+  $('areaGraficos').style.display='none';
+  $('painelTabela').style.display='none';
+  $('painelMonitorSelagem').style.display='block';
+  atualizarMonitorSelagem();
+  iniciarAtualizacaoAutomaticaSelagem();
+}
+
 function selecionarSetor(s){
 
+pararAtualizacaoAutomaticaSelagem();
+modoSelagem=false;
 setorAtual=s;
+
+$('btnSubSelagem').style.display=s==='embalagem'?'inline-flex':'none';
+$('btnSubSelagem').classList.remove('ativa');
+$('painelMonitorSelagem').style.display='none';
+$('painelFiltrosRelatorio').style.display='';
+$('cardsGerais').style.display='';
+$('cardsEmbalagemSeparados').style.display='none';
+$('areaGraficos').style.display='';
+$('painelTabela').style.display='';
 
 document.querySelectorAll('[data-setor]').forEach(b=>
 b.classList.toggle('ativa',b.dataset.setor===s)
@@ -1812,9 +2046,15 @@ document.querySelectorAll('[data-setor]').forEach(b=>
 b.addEventListener('click',()=>selecionarSetor(b.dataset.setor))
 );
 
-$('recarregar').addEventListener('click',()=>carregar(true));
+$('recarregar').addEventListener('click',()=>modoSelagem?atualizarMonitorSelagem():carregar(true));
 
 $('aplicarPeriodo').addEventListener('click',()=>carregar(true));
+
+$('btnSubSelagem').addEventListener('click',selecionarSubSelagem);
+$('btnAtualizarSelagem').addEventListener('click',atualizarMonitorSelagem);
+document.addEventListener('visibilitychange',()=>{
+  if(modoSelagem&&document.visibilityState==='visible') atualizarMonitorSelagem();
+});
 
 $('btnConsultarLoteEmbalagem').addEventListener('click',executarConsultaLoteEmbalagem);
 $('loteConsultaEmbalagem').addEventListener('keydown',e=>{
