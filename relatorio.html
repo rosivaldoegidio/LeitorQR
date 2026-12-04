@@ -144,37 +144,37 @@ label{color:#b9cde0}
 @media(max-width:650px){.tempo-selagem-produtos{grid-template-columns:repeat(2,minmax(0,1fr))}.tempo-selagem-colaborador{padding:11px}.tempo-selagem-produto{padding:10px}}
 @media(max-width:390px){.tempo-selagem-produtos{grid-template-columns:1fr}}
 
-/* MONITORAMENTO DE SELAGEM — PAINEL UNIFICADO POR OPERADOR */
+/* MONITORAMENTO DE SELAGEM — PAINEL ÚNICO POR OPERADOR */
 .subaba-selagem{display:none}
 #painelMonitorSelagem{display:none;grid-column:1/-1}
 .selagem-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
-.selagem-topo h2{font-size:18px;margin:0;color:#fff}
+.selagem-topo h2{font-size:19px;margin:0;color:#fff}
 .selagem-data{font-size:12px;color:#a9bfd2;font-weight:750}
 .selagem-atualizacao{font-size:11px;color:#8cf0bd;margin-top:4px}
-.selagem-secao-titulo{font-size:13px;font-weight:900;color:#d7e6f4;letter-spacing:.07em;margin:18px 0 10px}
-.selagem-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:13px;margin-bottom:8px}
-.selagem-operador-resumo{border:1px solid #3b607b;border-radius:15px;background:linear-gradient(150deg,#102b45,#0a1e32);padding:16px;min-width:0;box-shadow:0 5px 16px #0002}
-.selagem-operador-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
-.selagem-operador-nome{font-size:clamp(19px,2vw,25px);font-weight:950;color:#fff;line-height:1.15;overflow-wrap:anywhere}
-.selagem-status{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;padding:8px 13px;font-size:12px;font-weight:950;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap}
+.selagem-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:12px 0 4px}
+.selagem-operador-resumo{border:1px solid #3b607b;border-radius:16px;background:linear-gradient(145deg,#102b45,#0a1e32);padding:17px;min-width:0;box-shadow:0 7px 20px #0003}
+.selagem-operador-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.selagem-operador-nome{font-size:clamp(20px,2vw,27px);font-weight:950;color:#fff;line-height:1.12;overflow-wrap:anywhere}
+.selagem-status{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;padding:8px 13px;font-size:11px;font-weight:950;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap}
 .selagem-status-andamento{background:#e2a52e25;border:1px solid #e2a52eaa;color:#ffdc86}
 .selagem-status-finalizada{background:#22b87925;border:1px solid #22b879aa;color:#8cf0bd}
 .selagem-status-outro{background:#647b9022;border:1px solid #647b9088;color:#c4d2df}
-.selagem-operacao-atual{border:1px solid #34536d;background:#102943;border-radius:11px;padding:12px;margin-bottom:12px}
-.selagem-operacao-titulo{font-size:10px;color:#a9bfd2;font-weight:900;letter-spacing:.08em;margin-bottom:9px}
-.selagem-operacao-detalhes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.selagem-dado-operacao{min-width:0}
-.selagem-dado-operacao span{display:block;font-size:9px;color:#9fb5c9;font-weight:850;letter-spacing:.055em;margin-bottom:4px}
-.selagem-dado-operacao strong{display:block;font-size:14px;color:#f4f8fc;font-weight:900;overflow-wrap:anywhere}
-.selagem-dado-operacao.duracao strong{font-size:clamp(19px,2vw,25px);color:#8cf0bd;letter-spacing:.025em}
-.selagem-resumo-indicadores{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.selagem-resumo-indicador{background:#0b2137;border:1px solid #34536d;border-radius:10px;padding:11px;min-width:0}
-.selagem-resumo-indicador strong{display:block;font-size:clamp(22px,2vw,29px);font-weight:950;color:#fff;line-height:1.15;overflow-wrap:anywhere}
-.selagem-resumo-indicador span{display:block;font-size:9px;color:#a9bfd2;font-weight:850;letter-spacing:.05em;margin-top:5px}
+.selagem-bloco{border:1px solid #34536d;background:#102943;border-radius:12px;padding:13px;margin-top:10px}
+.selagem-bloco-titulo{font-size:10px;color:#9fb5c9;font-weight:900;letter-spacing:.09em;margin-bottom:11px}
+.selagem-operacao-detalhes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.selagem-campo{min-width:0}
+.selagem-campo span{display:block;font-size:10px;color:#a9bfd2;font-weight:900;letter-spacing:.045em;margin-bottom:6px}
+.selagem-campo strong{display:block;font-size:clamp(15px,1.5vw,19px);color:#fff;font-weight:950;overflow-wrap:anywhere;line-height:1.2}
+.selagem-campo-destaque strong{font-size:clamp(21px,2vw,27px);color:#8cf0bd;letter-spacing:.035em}
+.selagem-resumo-indicadores{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.selagem-resumo-indicador{background:#0b2137;border:1px solid #34536d;border-radius:11px;padding:12px;min-width:0}
+.selagem-resumo-indicador strong{display:block;font-size:clamp(23px,2vw,30px);font-weight:950;color:#fff;line-height:1.15;overflow-wrap:anywhere}
+.selagem-resumo-indicador span{display:block;font-size:10px;color:#a9bfd2;font-weight:900;letter-spacing:.045em;margin-top:6px}
 .selagem-vazio{padding:18px;border:1px dashed #34536d;border-radius:12px;color:#a9bfd2;text-align:center;font-size:12px;grid-column:1/-1}
 .selagem-erro{color:#ffdbe3;background:#4a2433;border:1px solid #8b4056;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px}
-@media(max-width:700px){.selagem-resumo{grid-template-columns:1fr}.selagem-operacao-detalhes{grid-template-columns:1fr 1fr}.selagem-operador-nome{font-size:21px}}
-@media(max-width:390px){.selagem-operacao-detalhes{grid-template-columns:1fr}.selagem-resumo-indicadores{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.selagem-resumo{grid-template-columns:1fr}}
+@media(max-width:560px){.selagem-operacao-detalhes{grid-template-columns:1fr 1fr}.selagem-operador-nome{font-size:21px}.selagem-resumo-indicadores{gap:8px}}
+@media(max-width:370px){.selagem-operacao-detalhes{grid-template-columns:1fr}.selagem-resumo-indicadores{grid-template-columns:1fr 1fr}}
 
 /* TABELAS */
 .tabela-painel{margin-top:14px}
@@ -356,8 +356,7 @@ Escolha as datas e clique em “Aplicar período”.
     <button type="button" class="btn aba ativa" id="btnAtualizarSelagem">↻ Atualizar agora</button>
   </div>
   <div id="selagemMensagemErro" style="display:none"></div>
-  <h3 class="selagem-secao-titulo">ACUMULADO DO DIA POR OPERADOR</h3>
-  <div id="selagemResumoOperadores" class="selagem-resumo">
+  <div id="selagemResumoOperadores" class="selagem-resumo" aria-live="polite">
     <div class="selagem-vazio">Consultando a aba Controle Selagem...</div>
   </div>
 </section>
@@ -1857,36 +1856,34 @@ function renderMonitorSelagem(resposta){
   $('selagemMensagemErro').style.display='none';
   $('selagemMensagemErro').textContent='';
 
-  // Painel único: cada operador aparece uma única vez, reunindo status, operação atual e acumulados.
   $('selagemResumoOperadores').innerHTML=operadores.length?operadores.map(item=>{
     const op=item.operacaoAtual||null;
     const status=op?(String(op.status||'Sem status').trim()||'Sem status'):'SEM OPERAÇÃO HOJE';
-    const finalizada=op&&statusFinalizadoSelagem(status);
-    const statusClass=op?classeStatusSelagem(status):'selagem-status-outro';
+    const finalizada=!!(op&&statusFinalizadoSelagem(status));
     const produto=op&&op.produto?op.produto:'—';
     const lote=op&&op.lote?op.lote:'—';
-    const duracao=finalizada?(op.duracaoK||'—'):'Aguardando finalização';
+    const duracao=finalizada?(op.duracaoK||'—'):'Em andamento';
     return '<article class="selagem-operador-resumo">'+
       '<div class="selagem-operador-cabecalho">'+
         '<div class="selagem-operador-nome">'+esc(item.nome||'—')+'</div>'+
-        '<span class="selagem-status '+statusClass+'">'+esc(status)+'</span>'+
+        '<span class="selagem-status '+(op?classeStatusSelagem(status):'selagem-status-outro')+'">'+esc(status)+'</span>'+
       '</div>'+
-      '<div class="selagem-operacao-atual">'+
-        '<div class="selagem-operacao-titulo">OPERAÇÃO ATUAL</div>'+
+      '<div class="selagem-bloco">'+
         '<div class="selagem-operacao-detalhes">'+
-          '<div class="selagem-dado-operacao"><span>PRODUTO · COLUNA C</span><strong>'+esc(produto)+'</strong></div>'+
-          '<div class="selagem-dado-operacao"><span>LOTE · COLUNA D</span><strong>'+esc(lote)+'</strong></div>'+
-          '<div class="selagem-dado-operacao duracao"><span>DURAÇÃO REGISTRADA · COLUNA K</span><strong>'+esc(duracao)+'</strong></div>'+
+          '<div class="selagem-campo"><span>Produto</span><strong>'+esc(produto)+'</strong></div>'+
+          '<div class="selagem-campo"><span>Lote</span><strong>'+esc(lote)+'</strong></div>'+
+          '<div class="selagem-campo '+(finalizada?'selagem-campo-destaque':'')+'"><span>Duração</span><strong>'+esc(duracao)+'</strong></div>'+
         '</div>'+
       '</div>'+
-      '<div class="selagem-resumo-indicadores">'+
-        '<div class="selagem-resumo-indicador"><strong>'+fmtN(item.caixasFinalizadas||0)+'</strong><span>CAIXAS FINALIZADAS · CONTAGEM DAS LINHAS DA COLUNA B</span></div>'+
-        '<div class="selagem-resumo-indicador"><strong>'+esc(formatarTempoSelagemSegundos(item.tempoTotalSegundos))+'</strong><span>TEMPO TOTAL ACUMULADO · COLUNA K (HH:MM:SS)</span></div>'+
+      '<div class="selagem-bloco">'+
+        '<div class="selagem-resumo-indicadores">'+
+          '<div class="selagem-resumo-indicador"><strong>'+fmtN(item.caixasFinalizadas||0)+'</strong><span>Total de Caixas</span></div>'+
+          '<div class="selagem-resumo-indicador"><strong>'+esc(formatarTempoSelagemSegundos(item.tempoTotalSegundos))+'</strong><span>Tempo Total</span></div>'+
+        '</div>'+
       '</div>'+
     '</article>';
   }).join(''):'<div class="selagem-vazio">Nenhum operador encontrado na aba Controle Selagem para hoje.</div>';
 }
-
 async function atualizarMonitorSelagem(){
   if(!modoSelagem||consultaSelagemEmAndamento) return;
   if(document.visibilityState==='hidden') return;
