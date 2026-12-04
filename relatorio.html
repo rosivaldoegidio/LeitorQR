@@ -126,20 +126,19 @@ label{color:#b9cde0}
 @media(max-width:650px){.velocimetros-costura{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.velocimetro-card{padding:11px 6px}}
 @media(max-width:380px){.velocimetro-nome{font-size:10px}.velocimetro-valor{font-size:18px}}
 
-/* TEMPO MÉDIO DE SELAGEM — EXCLUSIVO DA EMBALAGEM */
+/* TEMPO MÉDIO DE SELAGEM POR PRODUTO — EXCLUSIVO DA EMBALAGEM */
 .tempo-selagem-grupos{display:grid;grid-template-columns:1fr;gap:13px;margin-top:10px}
 .tempo-selagem-colaborador{border:1px solid #294760;border-radius:14px;padding:14px;background:#0b2137}
-.tempo-selagem-colaborador-titulo{font-size:15px;font-weight:900;letter-spacing:.03em;color:#fff;margin:0 0 11px}
-.tempo-selagem-produtos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.tempo-selagem-produto{border:1px solid #34536d;border-radius:11px;padding:12px;background:linear-gradient(145deg,#14334e,#0d2339);min-width:0}
-.tempo-selagem-codigo{font-size:12px;font-weight:850;color:#cfe4f5;overflow-wrap:anywhere}
-.tempo-selagem-media{font-size:clamp(23px,3vw,30px);font-weight:950;color:#22b879;line-height:1.2;margin:7px 0 4px}
-.tempo-selagem-legenda{font-size:10px;color:#a9bfd2;font-weight:700;letter-spacing:.04em}
-.tempo-selagem-indicadores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.tempo-selagem-indicador{border:1px solid #34536d;background:#0b2137a8;border-radius:8px;padding:8px;min-width:0}
-.tempo-selagem-indicador strong{display:block;color:#f4f8fc;font-size:16px;line-height:1.25;font-weight:900;overflow-wrap:anywhere}
-.tempo-selagem-indicador span{display:block;color:#a9bfd2;font-size:9px;font-weight:750;letter-spacing:.035em;margin-top:3px}
-.tempo-selagem-amostra{font-size:11px;color:#d7e6f4;margin-top:9px}
+.tempo-selagem-produtos{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px}
+.tempo-selagem-produto{border:1px solid #3a607c;border-radius:13px;padding:14px;background:linear-gradient(155deg,#163750,#0d2339);min-width:0;display:flex;flex-direction:column;align-items:stretch;box-shadow:0 5px 14px #0002}
+.tempo-selagem-codigo{font-size:clamp(15px,1.25vw,18px);font-weight:950;color:#f2f8ff;text-align:center;overflow-wrap:anywhere;line-height:1.25;padding:2px 2px 10px;border-bottom:1px solid #34536d;letter-spacing:.025em}
+.tempo-selagem-legenda{font-size:10px;color:#b6cadd;font-weight:850;letter-spacing:.07em;text-align:center;margin-top:12px}
+.tempo-selagem-media{font-size:clamp(25px,2.5vw,32px);font-weight:950;color:#35cf91;line-height:1.15;text-align:center;margin:5px 0 12px;font-variant-numeric:tabular-nums}
+.tempo-selagem-indicadores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.tempo-selagem-indicador{border:1px solid #3a5872;background:#0b2137;border-radius:9px;padding:9px;min-width:0;min-height:66px;display:flex;flex-direction:column;justify-content:center}
+.tempo-selagem-indicador strong{display:block;color:#f4f8fc;font-size:clamp(16px,1.3vw,19px);line-height:1.2;font-weight:950;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tempo-selagem-indicador span{display:block;color:#a9bfd2;font-size:9px;font-weight:850;letter-spacing:.045em;margin-top:5px;line-height:1.25}
+.tempo-selagem-indicador:last-child:nth-child(odd){grid-column:1/-1}
 .tempo-selagem-vazio{padding:20px;border:1px dashed #34536d;border-radius:12px;color:#a9bfd2;text-align:center;font-size:12px}
 @media(max-width:650px){.tempo-selagem-produtos{grid-template-columns:repeat(2,minmax(0,1fr))}.tempo-selagem-colaborador{padding:11px}.tempo-selagem-produto{padding:10px}}
 @media(max-width:390px){.tempo-selagem-produtos{grid-template-columns:1fr}}
@@ -1553,14 +1552,13 @@ const mediaSegundos=Number(item.mediaSegundosPorCaixa)||0;
 const caixasHora=item.caixasPorHora===null||item.caixasPorHora===undefined?null:Number(item.caixasPorHora);
 return '<article class="tempo-selagem-produto">'+
 '<div class="tempo-selagem-codigo">'+esc(item.produto||'Produto não identificado')+'</div>'+
-'<div class="tempo-selagem-legenda">TEMPO TOTAL DE SELAGEM · COLUNA K</div>'+
+'<div class="tempo-selagem-legenda">TEMPO TOTAL DE SELAGEM</div>'+
 '<div class="tempo-selagem-media">'+formatarSegundosSelagem(totalSegundos)+'</div>'+
 '<div class="tempo-selagem-indicadores">'+
-'<div class="tempo-selagem-indicador"><strong>'+esc(fmtN(totalCaixas))+'</strong><span>TOTAL DE CAIXAS · CONTAGEM DAS LINHAS DA COLUNA C</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+esc(fmtN(totalCaixas))+'</strong><span>TOTAL DE CAIXAS</span></div>'+
 '<div class="tempo-selagem-indicador"><strong>'+formatarSegundosSelagem(mediaSegundos)+'</strong><span>TEMPO MÉDIO POR CAIXA</span></div>'+
 '<div class="tempo-selagem-indicador"><strong>'+(caixasHora===null||!Number.isFinite(caixasHora)?'—':esc(fmtN(caixasHora)))+'</strong><span>CAIXAS POR HORA</span></div>'+
 '</div>'+
-'<div class="tempo-selagem-amostra">'+fmtN(totalCaixas)+' linha(s) do produto consideradas no período selecionado</div>'+
 '</article>';
 }).join('')+'</div></section>';
 }
@@ -1826,7 +1824,7 @@ function renderMonitorSelagem(resposta){
     const produto=op&&op.produto?op.produto:'—';
     const lote=op&&op.lote?op.lote:'—';
     const duracao=finalizada?(op.duracaoK||'—'):'Em andamento';
-    const ultimoRegistro=op&&op.horaUltimoRegistro?op.horaUltimoRegistro:'—';
+    const ultimoRegistro=finalizada&&op&&op.horaUltimoRegistro?op.horaUltimoRegistro:'—';
     return '<article class="selagem-operador-resumo">'+
       '<div class="selagem-operador-cabecalho">'+
         '<div class="selagem-operador-nome">'+esc(item.nome||'—')+'</div>'+
