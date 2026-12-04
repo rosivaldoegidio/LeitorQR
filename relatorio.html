@@ -465,8 +465,8 @@ Escolha as datas e clique em “Aplicar período”.
 </article>
 
 <article class="painel" id="painelTempoSelagemEmbalagem" style="display:none;grid-column:1/-1">
-<h2>Tempo médio de selagem por colaborador e produto</h2>
-<p class="sub">Cada duração é calculada do início de uma selagem até o início da próxima selagem do mesmo colaborador. As leituras do mesmo produto são agrupadas em uma média.</p>
+<h2>Tempo médio de selagem por produto</h2>
+<p class="sub">Indicadores agrupados pelo código do produto na aba Controle Selagem, considerando o período selecionado. Cada linha do produto corresponde a uma caixa; o tempo total é a soma da coluna K.</p>
 <div id="areaTemposMediosSelagemEmbalagem" class="tempo-selagem-grupos">
 <div class="tempo-selagem-vazio">Aguardando dados de selagem...</div>
 </div>
@@ -1529,89 +1529,40 @@ if(minutosInteiros>0) return minutosInteiros+' min '+String(segundos).padStart(2
 return segundos+' s';
 }
 
-function renderTemposMediosSelagemEmbalagem(registros){
-const grupos=new Map();
-
-/*
- * Embalagem:
- * AF = caixas (campo r.caixas recebido da API)
- * AG = unidades (não utilizado neste painel)
- *
- * A quantidade de caixas considera todos os registros do período.
- * O tempo total considera apenas intervalos completos, calculados
- * pela próxima leitura do mesmo operador.
- */
-(registros||[]).forEach(r=>{
-const operador=String(r.operador||'').trim();
-const produto=String(r.produto||'').trim();
-if(!operador||!produto) return;
-
-const chaveOperador=operador.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
-const chaveProduto=produto.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
-
-if(!grupos.has(chaveOperador)){
-grupos.set(chaveOperador,{nome:operador.split(/\s+/)[0],produtos:new Map()});
+function formatarSegundosSelagem(segundos){
+const total=Math.max(0,Math.round(Number(segundos)||0));
+const h=String(Math.floor(total/3600)).padStart(2,'0');
+const m=String(Math.floor((total%3600)/60)).padStart(2,'0');
+const s=String(total%60).padStart(2,'0');
+return h+':'+m+':'+s;
 }
 
-const colaborador=grupos.get(chaveOperador);
-if(!colaborador.produtos.has(chaveProduto)){
-colaborador.produtos.set(chaveProduto,{
-codigo:produto,
-totalMinutos:0,
-totalCaixas:0,
-intervalosCompletos:0
-});
-}
-
-const item=colaborador.produtos.get(chaveProduto);
-const caixas=Number(r.caixas);
-if(r.caixas!==null && r.caixas!==undefined && r.caixas!=='' && Number.isFinite(caixas)){
-item.totalCaixas+=caixas;
-}
-
-const minutos=Number(r.tempoSelagemMinutos);
-if(r.tempoSelagemMinutos!==null && r.tempoSelagemMinutos!==undefined &&
-   r.tempoSelagemMinutos!=='' && Number.isFinite(minutos) && minutos>0){
-item.totalMinutos+=minutos;
-item.intervalosCompletos++;
-}
-});
-
-const colaboradores=Array.from(grupos.values()).sort((a,b)=>
-a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'})
-);
+function renderTemposMediosSelagemEmbalagem(){
+const produtos=Array.isArray(cache.temposSelagemPorProduto)?cache.temposSelagemPorProduto:[];
 const container=$('areaTemposMediosSelagemEmbalagem');
-
-if(!colaboradores.length){
-container.innerHTML='<div class="tempo-selagem-vazio">Não há registros de selagem para os colaboradores e o período selecionado.</div>';
+if(!produtos.length){
+container.innerHTML='<div class="tempo-selagem-vazio">Não há registros de selagem por produto no período selecionado.</div>';
 return;
 }
 
-container.innerHTML=colaboradores.map(colaborador=>{
-const produtos=Array.from(colaborador.produtos.values()).sort((a,b)=>
-a.codigo.localeCompare(b.codigo,'pt-BR',{sensitivity:'base'})
-);
-
-return '<section class="tempo-selagem-colaborador">'+
-'<h3 class="tempo-selagem-colaborador-titulo">'+esc(colaborador.nome)+'</h3>'+
+container.innerHTML='<section class="tempo-selagem-colaborador">'+
 '<div class="tempo-selagem-produtos">'+produtos.map(item=>{
-const horasTotais=item.totalMinutos/60;
-const caixasPorHora=horasTotais>0?item.totalCaixas/horasTotais:null;
-const tempoMedioPorCaixa=item.totalCaixas>0?item.totalMinutos/item.totalCaixas:null;
-
+const totalCaixas=Number(item.totalCaixas)||0;
+const totalSegundos=Number(item.totalSegundos)||0;
+const mediaSegundos=Number(item.mediaSegundosPorCaixa)||0;
+const caixasHora=item.caixasPorHora===null||item.caixasPorHora===undefined?null:Number(item.caixasPorHora);
 return '<article class="tempo-selagem-produto">'+
-'<div class="tempo-selagem-codigo">'+esc(item.codigo)+'</div>'+
-'<div class="tempo-selagem-legenda">TEMPO TOTAL DE SELAGEM NO PERÍODO</div>'+
-'<div class="tempo-selagem-media">'+(item.totalMinutos>0?esc(formatarDuracaoSelagem(item.totalMinutos)):'—')+'</div>'+
+'<div class="tempo-selagem-codigo">'+esc(item.produto||'Produto não identificado')+'</div>'+
+'<div class="tempo-selagem-legenda">TEMPO TOTAL DE SELAGEM · COLUNA K</div>'+
+'<div class="tempo-selagem-media">'+formatarSegundosSelagem(totalSegundos)+'</div>'+
 '<div class="tempo-selagem-indicadores">'+
-'<div class="tempo-selagem-indicador"><strong>'+esc(fmtN(item.totalCaixas))+'</strong><span>CAIXAS REGISTRADAS (COLUNA AF)</span></div>'+
-'<div class="tempo-selagem-indicador"><strong>'+(caixasPorHora===null?'—':esc(fmtN(caixasPorHora)))+'</strong><span>CAIXAS POR HORA</span></div>'+
-'<div class="tempo-selagem-indicador"><strong>'+(tempoMedioPorCaixa===null?'—':esc(formatarDuracaoSelagem(tempoMedioPorCaixa)))+'</strong><span>TEMPO MÉDIO POR CAIXA</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+esc(fmtN(totalCaixas))+'</strong><span>TOTAL DE CAIXAS · CONTAGEM DAS LINHAS DA COLUNA C</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+formatarSegundosSelagem(mediaSegundos)+'</strong><span>TEMPO MÉDIO POR CAIXA</span></div>'+
+'<div class="tempo-selagem-indicador"><strong>'+(caixasHora===null||!Number.isFinite(caixasHora)?'—':esc(fmtN(caixasHora)))+'</strong><span>CAIXAS POR HORA</span></div>'+
 '</div>'+
-'<div class="tempo-selagem-amostra">'+fmtN(item.totalCaixas)+' caixa(s) consideradas no período selecionado</div>'+
+'<div class="tempo-selagem-amostra">'+fmtN(totalCaixas)+' linha(s) do produto consideradas no período selecionado</div>'+
 '</article>';
 }).join('')+'</div></section>';
-}).join('');
 }
 
 function renderEmbalagem(dados){
@@ -1738,7 +1689,7 @@ cards[4].querySelector('.detalhe').textContent='Valor da célula AH7';
 $('kpiOutrosLinha').style.display='none';
 $('painelDesempenho').style.display='none';
 $('painelTempoSelagemEmbalagem').style.display='block';
-renderTemposMediosSelagemEmbalagem(registros);
+renderTemposMediosSelagemEmbalagem();
 
 $('tituloUnidades').textContent='Unidades embaladas por produto (E + NE)';
 $('tituloRitmo').textContent='Lotes embalados E';
@@ -2031,6 +1982,7 @@ cache.indicadores=d.indicadores||{};
 
 const p=d.periodo||{};
 cache.periodo=p;
+cache.temposSelagemPorProduto=d.temposSelagemPorProduto||[];
 
 $('dataInicio').value=p.inicio||'';
 $('dataFim').value=p.fim||'';
