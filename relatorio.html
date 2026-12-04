@@ -168,6 +168,9 @@ label{color:#b9cde0}
 .selagem-status-finalizada{background:#22b87922;border:1px solid #22b87988;color:#8cf0bd}
 .selagem-status-outro{background:#647b9022;border:1px solid #647b9088;color:#c4d2df}
 .selagem-operacao-detalhes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.selagem-operacao-finalizada{grid-template-columns:1fr}
+.selagem-campo-destaque{border:1px solid #22b87966;background:#22b87912;border-radius:10px;padding:12px}
+.selagem-campo-destaque strong{font-size:clamp(23px,3vw,30px);color:#8cf0bd;font-weight:950;letter-spacing:.04em}
 .selagem-campo{min-width:0;border-top:1px solid #ffffff14;padding-top:8px}
 .selagem-campo span{display:block;font-size:9px;color:#9fb5c9;font-weight:800;letter-spacing:.05em;margin-bottom:3px}
 .selagem-campo strong{display:block;font-size:12px;color:#f4f8fc;overflow-wrap:anywhere}
@@ -1844,61 +1847,58 @@ function classeStatusSelagem(status){
   return 'selagem-status-outro';
 }
 
+function formatarTempoSelagemSegundos(valor){
+  const total=Math.max(0,Math.floor(Number(valor)||0));
+  const horas=Math.floor(total/3600);
+  const minutos=Math.floor((total%3600)/60);
+  const segundos=total%60;
+  return [horas,minutos,segundos].map(n=>String(n).padStart(2,'0')).join(':');
+}
+
 function renderMonitorSelagem(resposta){
-  const operacoes=Array.isArray(resposta?.operacoes)?resposta.operacoes:[];
+  const operadores=Array.isArray(resposta?.operadores)?resposta.operadores:[];
   const data=resposta?.data||dataHojeLocal();
   $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
   $('selagemUltimaAtualizacao').textContent='Atualizado em '+new Date().toLocaleTimeString('pt-BR',{hour12:false})+' · atualização automática a cada 15 segundos';
   $('selagemMensagemErro').style.display='none';
   $('selagemMensagemErro').textContent='';
 
-  const grupos=new Map();
-  operacoes.forEach(op=>{
-    const operador=String(op.operador||'').trim()||'(sem operador)';
-    const chave=operador.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
-    if(!grupos.has(chave)) grupos.set(chave,{nome:operador,caixas:0,minutos:0});
-    if(statusFinalizadoSelagem(op.status)){
-      const grupo=grupos.get(chave);
-      grupo.caixas+=1; // Uma operação finalizada equivale a uma caixa registrada.
-      grupo.minutos+=Number(op.duracaoMinutos)||0; // Soma exclusivamente a coluna H.
-    }
-  });
-
-  const resumo=Array.from(grupos.values()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
-  $('selagemResumoOperadores').innerHTML=resumo.length?resumo.map(item=>
+  // Um único cartão de acumulado por operador; sem listar operações individuais.
+  $('selagemResumoOperadores').innerHTML=operadores.length?operadores.map(item=>
     '<article class="selagem-operador-resumo">'+
-      '<div class="selagem-operador-nome">'+esc(item.nome)+'</div>'+
+      '<div class="selagem-operador-nome">'+esc(item.nome||'—')+'</div>'+
       '<div class="selagem-resumo-indicadores">'+
-        '<div class="selagem-resumo-indicador"><strong>'+fmtN(item.caixas)+'</strong><span>CAIXAS FINALIZADAS (CONTAGEM DE OPERAÇÕES)</span></div>'+
-        '<div class="selagem-resumo-indicador"><strong>'+esc(formatarDuracaoSelagem(item.minutos))+'</strong><span>TEMPO TOTAL · COLUNA H</span></div>'+
+        '<div class="selagem-resumo-indicador"><strong>'+fmtN(item.caixasFinalizadas||0)+'</strong><span>CAIXAS FINALIZADAS · CONTAGEM DA COLUNA B</span></div>'+
+        '<div class="selagem-resumo-indicador"><strong>'+esc(formatarTempoSelagemSegundos(item.tempoTotalSegundos))+'</strong><span>TEMPO TOTAL ACUMULADO · COLUNA K</span></div>'+
       '</div>'+
     '</article>'
-  ).join(''):'<div class="selagem-vazio">Nenhuma operação registrada para hoje.</div>';
+  ).join(''):'<div class="selagem-vazio">Nenhum operador encontrado na aba Controle Selagem para hoje.</div>';
 
-  const ordenadas=operacoes.slice().sort((a,b)=>{
-    const ia=instanteRegistro(a.inicio)||0;
-    const ib=instanteRegistro(b.inicio)||0;
-    return ib-ia;
-  });
-
-  $('selagemListaOperacoes').innerHTML=ordenadas.length?ordenadas.map(op=>{
+  // Um único cartão por operador, mostrando somente a operação mais recente/status atual.
+  $('selagemListaOperacoes').innerHTML=operadores.length?operadores.map(item=>{
+    const op=item.operacaoAtual||null;
+    if(!op){
+      return '<article class="selagem-operacao">'+
+        '<div class="selagem-operacao-cabecalho"><div class="selagem-operador">'+esc(item.nome||'—')+'</div>'+
+        '<span class="selagem-status selagem-status-outro">SEM OPERAÇÃO HOJE</span></div>'+
+        '<div class="selagem-vazio">Nenhuma operação registrada hoje.</div></article>';
+    }
     const status=String(op.status||'Sem status').trim()||'Sem status';
-    const duracao=String(op.duracao||'').trim()||(Number(op.duracaoMinutos)>0?formatarDuracaoSelagem(op.duracaoMinutos):'—');
+    const finalizada=statusFinalizadoSelagem(status);
+    const andamento=normalizarStatusSelagem(status).startsWith('EM ANDAMENTO');
+    const detalhes=finalizada
+      ? '<div class="selagem-campo selagem-campo-destaque"><span>DURAÇÃO REGISTRADA · COLUNA K</span><strong>'+esc(op.duracaoK||'—')+'</strong></div>'
+      : '<div class="selagem-campo"><span>PRODUTO · COLUNA C</span><strong>'+esc(op.produto||'—')+'</strong></div>'+
+        '<div class="selagem-campo"><span>LOTE · COLUNA D</span><strong>'+esc(op.lote||'—')+'</strong></div>';
     return '<article class="selagem-operacao">'+
       '<div class="selagem-operacao-cabecalho">'+
-        '<div class="selagem-operador">'+esc(op.operador||'—')+'</div>'+
+        '<div class="selagem-operador">'+esc(item.nome||'—')+'</div>'+
         '<span class="selagem-status '+classeStatusSelagem(status)+'">'+esc(status)+'</span>'+
       '</div>'+
-      '<div class="selagem-operacao-detalhes">'+
-        '<div class="selagem-campo"><span>PRODUTO</span><strong>'+esc(op.produto||'—')+'</strong></div>'+
-        '<div class="selagem-campo"><span>LOTE</span><strong>'+esc(op.lote||'—')+'</strong></div>'+
-        '<div class="selagem-campo"><span>DURAÇÃO · H</span><strong>'+esc(duracao)+'</strong></div>'+
-        '<div class="selagem-campo"><span>INÍCIO</span><strong>'+esc(op.inicio?textoDataHora(op.inicio):'—')+'</strong></div>'+
-      '</div>'+
+      '<div class="selagem-operacao-detalhes '+(finalizada?'selagem-operacao-finalizada':'')+'">'+detalhes+'</div>'+
     '</article>';
-  }).join(''):'<div class="selagem-vazio">Nenhuma operação encontrada na aba Controle Selagem para a data de hoje.</div>';
+  }).join(''):'<div class="selagem-vazio">Nenhuma operação encontrada na aba Controle Selagem para hoje.</div>';
 }
-
 async function atualizarMonitorSelagem(){
   if(!modoSelagem||consultaSelagemEmAndamento) return;
   if(document.visibilityState==='hidden') return;
