@@ -150,12 +150,19 @@ label{color:#b9cde0}
 .selagem-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
 .selagem-topo h2{font-size:19px;margin:0;color:#fff}
 .selagem-data{font-size:12px;color:#a9bfd2;font-weight:750}
-.selagem-atualizacao{font-size:11px;color:#8cf0bd;margin-top:4px}
+.selagem-atualizacao{font-size:12px;color:#8cf0bd;margin-top:5px;font-weight:850;letter-spacing:.025em}
+.selagem-contagem{display:inline-flex;align-items:center;gap:7px;margin-left:7px;padding:4px 9px;border:1px solid #36d99566;border-radius:20px;background:#22b87918;color:#a4ffd0;font-weight:950;font-variant-numeric:tabular-nums}
+.selagem-contagem::before{content:"";width:7px;height:7px;border-radius:50%;background:#36d995;box-shadow:0 0 8px #36d995}
 .selagem-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:12px 0 4px}
 .selagem-operador-resumo{border:1px solid #3b607b;border-radius:16px;background:linear-gradient(145deg,#102b45,#0a1e32);padding:17px;min-width:0;box-shadow:0 7px 20px #0003}
 .selagem-operador-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .selagem-operador-nome{font-size:clamp(20px,2vw,27px);font-weight:950;color:#fff;line-height:1.12;overflow-wrap:anywhere}
-.selagem-status{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;padding:8px 13px;font-size:11px;font-weight:950;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap}
+.selagem-status{display:inline-flex;align-items:center;justify-content:center;min-width:158px;min-height:48px;padding:11px 20px;border-radius:14px;font-size:15px;font-weight:1000;letter-spacing:.075em;text-transform:uppercase;white-space:nowrap;box-shadow:0 4px 14px #0003;text-align:center}
+.selagem-status-andamento{background:linear-gradient(135deg,#f0b43c38,#b7791238);border:2px solid #ffc857;color:#ffe19a;animation:pulsoSelagem 1.8s ease-in-out infinite}
+.selagem-status-finalizada{background:linear-gradient(135deg,#22b87938,#08784c38);border:2px solid #36d995;color:#9affc9}
+.selagem-status-outro{background:#647b9022;border:2px solid #8299ad;color:#e0eaf2}
+@keyframes pulsoSelagem{0%,100%{box-shadow:0 0 0 0 #ffc85722,0 4px 14px #0003}50%{box-shadow:0 0 0 6px #ffc85712,0 4px 18px #0005}}
+@media(max-width:560px){.selagem-status{min-width:132px;min-height:42px;padding:9px 13px;font-size:13px}}
 .selagem-status-andamento{background:#e2a52e25;border:1px solid #e2a52eaa;color:#ffdc86}
 .selagem-status-finalizada{background:#22b87925;border:1px solid #22b879aa;color:#8cf0bd}
 .selagem-status-outro{background:#647b9022;border:1px solid #647b9088;color:#c4d2df}
@@ -498,8 +505,12 @@ let setorAtual='costura';
 let charts=[];
 let modoSelagem=false;
 let timerAtualizacaoSelagem=null;
+let timerContagemSelagem=null;
 let consultaSelagemEmAndamento=false;
+let segundosParaAtualizarSelagem=15;
+let ultimaAtualizacaoSelagemTexto="";
 const INTERVALO_ATUALIZACAO_SELAGEM_MS=15000;
+const INTERVALO_ATUALIZACAO_SELAGEM_SEGUNDOS=15;
 
 // Identidade visual dos gráficos: mantém dados e regras, ajustando apenas a leitura no tema escuro.
 Chart.defaults.color='#a9bfd2';
@@ -1852,7 +1863,8 @@ function renderMonitorSelagem(resposta){
   const operadores=Array.isArray(resposta?.operadores)?resposta.operadores:[];
   const data=resposta?.data||dataHojeLocal();
   $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
-  $('selagemUltimaAtualizacao').textContent='Atualizado em '+new Date().toLocaleTimeString('pt-BR',{hour12:false})+' · atualização automática a cada 15 segundos';
+  ultimaAtualizacaoSelagemTexto='Última atualização: '+new Date().toLocaleTimeString('pt-BR',{hour12:false});
+  atualizarTextoContagemSelagem();
   $('selagemMensagemErro').style.display='none';
   $('selagemMensagemErro').textContent='';
 
@@ -1899,23 +1911,51 @@ async function atualizarMonitorSelagem(){
       $('selagemMensagemErro').style.display='block';
       $('selagemMensagemErro').className='selagem-erro';
       $('selagemMensagemErro').textContent='Não foi possível atualizar o monitoramento: '+e.message;
-      $('selagemUltimaAtualizacao').textContent='Aguardando próxima tentativa automática...';
+      ultimaAtualizacaoSelagemTexto='Falha na atualização';
+      atualizarTextoContagemSelagem();
     }
   }finally{
     consultaSelagemEmAndamento=false;
+    segundosParaAtualizarSelagem=INTERVALO_ATUALIZACAO_SELAGEM_SEGUNDOS;
+    atualizarTextoContagemSelagem();
     if(botao) botao.disabled=false;
   }
 }
 
+function atualizarTextoContagemSelagem(){
+  const el=$('selagemUltimaAtualizacao');
+  if(!el) return;
+  const contagem=consultaSelagemEmAndamento?'Atualizando agora...':'Próxima atualização em '+segundosParaAtualizarSelagem+'s';
+  el.innerHTML=esc(ultimaAtualizacaoSelagemTexto||'Aguardando primeira consulta...')+' <span class="selagem-contagem">'+esc(contagem)+'</span>';
+}
+
 function iniciarAtualizacaoAutomaticaSelagem(){
   if(timerAtualizacaoSelagem) clearInterval(timerAtualizacaoSelagem);
-  timerAtualizacaoSelagem=setInterval(atualizarMonitorSelagem,INTERVALO_ATUALIZACAO_SELAGEM_MS);
+  if(timerContagemSelagem) clearInterval(timerContagemSelagem);
+  segundosParaAtualizarSelagem=INTERVALO_ATUALIZACAO_SELAGEM_SEGUNDOS;
+  atualizarTextoContagemSelagem();
+  timerAtualizacaoSelagem=setInterval(()=>{
+    if(!modoSelagem||document.visibilityState==='hidden') return;
+    if(consultaSelagemEmAndamento) return;
+    segundosParaAtualizarSelagem--;
+    if(segundosParaAtualizarSelagem<=0){
+      segundosParaAtualizarSelagem=0;
+      atualizarTextoContagemSelagem();
+      atualizarMonitorSelagem();
+      return;
+    }
+    atualizarTextoContagemSelagem();
+  },1000);
 }
 
 function pararAtualizacaoAutomaticaSelagem(){
   if(timerAtualizacaoSelagem){
     clearInterval(timerAtualizacaoSelagem);
     timerAtualizacaoSelagem=null;
+  }
+  if(timerContagemSelagem){
+    clearInterval(timerContagemSelagem);
+    timerContagemSelagem=null;
   }
 }
 
