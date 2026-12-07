@@ -89,6 +89,27 @@ button{width:100%;margin-top:15px;padding:15px;font-size:18px}
 const URL_API = "https://script.google.com/macros/s/AKfycbzSzPQ4juT8DqWycGJFvyjylz6YmXpvoYsk2nMGHLQJlGIYdMdBOZHcgIIaPl6sZawKCQ/exec";
 
 let selagemAbertaNoCelular = false;
+let finalizacaoSelagemEmAndamento = false;
+
+// Todas as chamadas da funcionalidade Selagem têm limite de espera.
+// O parâmetro de cache evita respostas antigas do navegador/proxy.
+async function fetchSelagemComTimeout(url, tempoMs) {
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), tempoMs || 20000);
+  try {
+    const separador = url.includes("?") ? "&" : "?";
+    return await fetch(url + separador + "_ts=" + Date.now(), {
+      cache: "no-store",
+      signal: controlador.signal
+    });
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+function aguardarSelagem(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 function formatarDataHoraSelagem(valor) {
   if (!valor) return "—";
@@ -129,31 +150,74 @@ async function consultarSelagemAberta() {
   const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
   if (!deviceId) { exibirSelagemAberta(null); return false; }
   try {
-    const r = await fetch(URL_API + "?acao=consultarSelagem&deviceId=" + encodeURIComponent(deviceId), {cache:"no-store"});
+    const r = await fetchSelagemComTimeout(
+      URL_API + "?acao=consultarSelagem&deviceId=" + encodeURIComponent(deviceId), 15000
+    );
     const d = await r.json();
     if (d && d.ok) { exibirSelagemAberta(d); return !!d.aberta; }
-    return false;
+    throw new Error((d && d.erro) || "Não foi possível confirmar a operação.");
   } catch (e) {
     document.getElementById("resultado").textContent =
-      "Não foi possível consultar a selagem em andamento. Confira a conexão.";
-    return selagemAbertaNoCelular;
+      "Não foi possível consultar a selagem agora. A operação não foi apagada. Tente atualizar a consulta.";
+    // Preserva o estado conhecido: falha de rede nunca libera uma operação por suposição.
+    // Em caso de dúvida, bloqueia uma nova leitura até conseguir consultar
+    // o servidor. É preferível aguardar a confirmação a iniciar uma segunda caixa.
+    return true;
   }
 }
 
 async function finalizarSelagem() {
+  if (finalizacaoSelagemEmAndamento) return;
   const botao = document.getElementById("btnFinalizarSelagem");
   const status = document.getElementById("statusFinalizacaoSelagem");
   const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
   if (!deviceId) { status.textContent = "Operador não identificado."; confirmarErro(); return; }
   if (!confirm("Confirma o término da selagem desta caixa?")) return;
 
+  finalizacaoSelagemEmAndamento = true;
   botao.disabled = true;
   status.textContent = "Registrando horário de término...";
+  let respostaFinal = "";
+  let ultimoErro = null;
+
   try {
-    const r = await fetch(URL_API + "?acao=finalizarSelagem&deviceId=" + encodeURIComponent(deviceId), {cache:"no-store"});
-    const t = await r.text();
-    if (t.startsWith("OK|")) {
-      const p = t.split("|");
+    // Repetições limitadas para bloqueio temporário ou oscilação de rede.
+    // O servidor tornou a finalização idempotente: repetir não duplica a linha.
+    const esperas = [0, 1500, 3000, 5000];
+    for (let tentativa = 0; tentativa < esperas.length; tentativa++) {
+      if (esperas[tentativa]) {
+        status.textContent = "Aguardando liberação do registro... nova tentativa " + tentativa + "/3";
+        await aguardarSelagem(esperas[tentativa]);
+      }
+      try {
+        const r = await fetchSelagemComTimeout(
+          URL_API + "?acao=finalizarSelagem&deviceId=" + encodeURIComponent(deviceId), 20000
+        );
+        respostaFinal = (await r.text()).trim();
+        if (respostaFinal.startsWith("OK|")) break;
+        if (respostaFinal === "SISTEMA_OCUPADO_TENTE_NOVAMENTE") {
+          ultimoErro = new Error("O servidor está ocupado temporariamente.");
+          continue;
+        }
+        if (respostaFinal === "NENHUMA_SELAGEM_ABERTA") {
+          // Verifica o estado real antes de exibir erro ou liberar o próximo ciclo.
+          await consultarSelagemAberta();
+          if (!selagemAbertaNoCelular) {
+            // Segunda chamada segura: se a gravação anterior ocorreu, o servidor
+            // responde OK com os dados da última operação finalizada.
+            continue;
+          }
+        }
+        break;
+      } catch (e) {
+        ultimoErro = e;
+        // Se a resposta se perdeu depois da gravação, a próxima chamada será
+        // reconhecida pelo servidor como a mesma finalização já concluída.
+      }
+    }
+
+    if (respostaFinal.startsWith("OK|")) {
+      const p = respostaFinal.split("|");
       exibirSelagemAberta(null);
       document.getElementById("resultado").innerHTML =
         "✅ <b>SELAGEM FINALIZADA!</b><br><br>📦 Produto: " + p[2] +
@@ -166,17 +230,17 @@ async function finalizarSelagem() {
         else { podeLer = true; iniciarLeitura(); reiniciarTemporizador(); }
       }
     } else {
-      status.textContent = "Não foi possível finalizar: " + t;
+      // Mantém a operação visível e permite tentativa manual posterior.
+      await consultarSelagemAberta();
+      status.textContent = "Não foi possível confirmar a finalização. A operação foi preservada; tente novamente. " +
+        (respostaFinal || (ultimoErro ? ultimoErro.message : ""));
       confirmarErro();
     }
-  } catch (e) {
-    status.textContent = "Falha de comunicação. Consulte a operação antes de tentar novamente.";
-    confirmarErro();
   } finally {
+    finalizacaoSelagemEmAndamento = false;
     botao.disabled = false;
   }
 }
-
 
 // Identificador persistente do navegador usado somente no piloto EMBALAGEM.
 const CHAVE_DEVICE_EMBALAGEM = "bahia_embalagem_device_id_v1";
@@ -614,7 +678,9 @@ function iniciarLeitura(){
           urlLeitura += "&deviceId=" + encodeURIComponent(deviceId);
         }
 
-        const resposta = await fetch(urlLeitura);
+        const resposta = (setor === "Embalagem" && tipo === "selagem")
+          ? await fetchSelagemComTimeout(urlLeitura, 25000)
+          : await fetch(urlLeitura);
         const texto = await resposta.text();
 
         if (texto.startsWith("OK|")) {
@@ -665,14 +731,17 @@ function iniciarLeitura(){
           },2000);
         }
       } catch(e) {
-        document.getElementById("resultado").innerHTML = "ERRO: " + e;
+        document.getElementById("resultado").innerHTML = "Falha de comunicação. Verificando se a selagem foi registrada...";
         confirmarErro();
+        if (setor === "Embalagem" && tipo === "selagem") {
+          await consultarSelagemAberta();
+        }
         try {
           if (html5QrCode) await html5QrCode.stop();
         } catch(err) {}
         podeLer = true;
         setTimeout(function(){
-          if (html5QrCode) {
+          if (html5QrCode && !(setor === "Embalagem" && tipo === "selagem" && selagemAbertaNoCelular)) {
             iniciarLeitura();
             reiniciarTemporizador();
           }
