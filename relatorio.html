@@ -143,6 +143,14 @@ label{color:#b9cde0}
 @media(max-width:650px){.tempo-selagem-produtos{grid-template-columns:repeat(2,minmax(0,1fr))}.tempo-selagem-colaborador{padding:11px}.tempo-selagem-produto{padding:10px}}
 @media(max-width:390px){.tempo-selagem-produtos{grid-template-columns:1fr}}
 
+
+/* FILTRO INDIVIDUAL POR OPERADOR — CARTÕES DE SELAGEM */
+.tempo-selagem-filtro{display:flex;align-items:center;gap:8px;margin:10px 0 9px;padding:7px 9px;border:1px solid #34536d;border-radius:9px;background:#0b2137}
+.tempo-selagem-filtro-icone{display:inline-flex;align-items:center;justify-content:center;color:#8dc8f0;font-size:17px;flex:0 0 auto}
+.tempo-selagem-filtro select{width:100%;min-width:0;flex:1;padding:8px 10px;font-size:11px;font-weight:750;border-radius:7px;background:#071a2d;border-color:#34536d}
+.tempo-selagem-filtro-legenda{font-size:9px;color:#a9bfd2;font-weight:850;letter-spacing:.06em;margin:0 0 4px 2px}
+.tempo-selagem-filtro select:focus{border-color:var(--blue);box-shadow:0 0 0 2px #35b9ed20}
+
 /* MONITORAMENTO DE SELAGEM — PAINEL ÚNICO POR OPERADOR */
 .subaba-selagem{display:none}
 #painelMonitorSelagem{display:none;grid-column:1/-1}
@@ -1536,6 +1544,22 @@ const s=String(total%60).padStart(2,'0');
 return h+':'+m+':'+s;
 }
 
+// Guarda a seleção individual de cada cartão durante as atualizações da página.
+const filtrosOperadorSelagem = Object.create(null);
+
+function chaveProdutoFiltroSelagem(produto){
+return String(produto||'').trim().toLocaleUpperCase('pt-BR').replace(/\s+/g,' ');
+}
+
+function alterarFiltroOperadorSelagem(select){
+const indice=Number(select && select.getAttribute('data-indice'));
+const produtos=Array.isArray(cache.temposSelagemPorProduto)?cache.temposSelagemPorProduto:[];
+if(!Number.isInteger(indice)||indice<0||indice>=produtos.length) return;
+const item=produtos[indice];
+filtrosOperadorSelagem[chaveProdutoFiltroSelagem(item.produto)]=select.value||'';
+renderTemposMediosSelagemEmbalagem();
+}
+
 function renderTemposMediosSelagemEmbalagem(){
 const produtos=Array.isArray(cache.temposSelagemPorProduto)?cache.temposSelagemPorProduto:[];
 const container=$('areaTemposMediosSelagemEmbalagem');
@@ -1545,13 +1569,23 @@ return;
 }
 
 container.innerHTML='<section class="tempo-selagem-colaborador">'+
-'<div class="tempo-selagem-produtos">'+produtos.map(item=>{
-const totalCaixas=Number(item.totalCaixas)||0;
-const totalSegundos=Number(item.totalSegundos)||0;
-const mediaSegundos=Number(item.mediaSegundosPorCaixa)||0;
-const caixasHora=item.caixasPorHora===null||item.caixasPorHora===undefined?null:Number(item.caixasPorHora);
+'<div class="tempo-selagem-produtos">'+produtos.map((item,indice)=>{
+const operadores=Array.isArray(item.operadores)?item.operadores:[];
+const chaveProduto=chaveProdutoFiltroSelagem(item.produto);
+const operadorSelecionado=filtrosOperadorSelagem[chaveProduto]||'';
+const operadorEncontrado=operadorSelecionado?operadores.find(op=>String(op.nome)===operadorSelecionado):null;
+const dados=operadorEncontrado||item;
+const totalCaixas=Number(dados.totalCaixas)||0;
+const totalSegundos=Number(dados.totalSegundos)||0;
+const mediaSegundos=Number(dados.mediaSegundosPorCaixa)||0;
+const caixasHora=dados.caixasPorHora===null||dados.caixasPorHora===undefined?null:Number(dados.caixasPorHora);
+const opcoes='<option value=""'+(!operadorSelecionado?' selected':'')+'>Todos os operadores</option>'+operadores.map(op=>
+'<option value="'+esc(op.nome)+'"'+(operadorSelecionado===op.nome?' selected':'')+'>'+esc(op.nome)+'</option>'
+).join('');
 return '<article class="tempo-selagem-produto">'+
 '<div class="tempo-selagem-codigo">'+esc(item.produto||'Produto não identificado')+'</div>'+
+'<div class="tempo-selagem-filtro-legenda">PESQUISAR POR OPERADOR</div>'+
+'<div class="tempo-selagem-filtro"><span class="tempo-selagem-filtro-icone" aria-hidden="true">🔍</span><select aria-label="Filtrar '+esc(item.produto)+' por operador" data-indice="'+indice+'" onchange="alterarFiltroOperadorSelagem(this)">'+opcoes+'</select></div>'+
 '<div class="tempo-selagem-legenda">TEMPO TOTAL DE SELAGEM</div>'+
 '<div class="tempo-selagem-media">'+formatarSegundosSelagem(totalSegundos)+'</div>'+
 '<div class="tempo-selagem-indicadores">'+
