@@ -18,18 +18,14 @@ h2{margin:10px 0 20px 0;text-align:center;color:#333;font-size:28px;font-weight:
 input{width:100%;padding:12px;font-size:18px;box-sizing:border-box}
 button{width:100%;margin-top:15px;padding:15px;font-size:18px}
 #resultado{margin-top:20px;font-weight:bold}
-
-.manual-painel{display:none;margin:18px 0;padding:16px;border:2px solid #16865b;border-radius:12px;background:#f4fbf7}
-.manual-painel h3{margin:0 0 12px;color:#11633f}
-.manual-campo{margin:12px 0}
-.manual-campo label{display:block;font-weight:bold;margin-bottom:6px}
-.manual-campo input,.manual-campo select{width:100%;padding:12px;font-size:18px;box-sizing:border-box;border:1px solid #bbb;border-radius:7px;background:#fff}
-.manual-acao{background:#16865b;color:#fff;border:0;border-radius:8px;font-weight:bold;cursor:pointer}
-.manual-secundario{background:#e8e8e8;color:#222;border:0;border-radius:8px;cursor:pointer}
-.manual-resumo{padding:12px;background:#fff;border:1px solid #d6e9dd;border-radius:8px;line-height:1.6;margin:12px 0}
-.manual-aviso{font-size:13px;color:#555;line-height:1.45;margin-top:10px}
-.manual-status{margin-top:12px;font-weight:bold;line-height:1.5}
-
+.manual-embalagem{display:none;margin:18px 0;padding:16px;border:2px solid #16865b;border-radius:12px;background:#effaf4}
+.manual-embalagem h3{margin:0 0 14px;color:#11633f}
+.manual-embalagem label{display:block;margin:12px 0 6px;font-weight:bold}
+.manual-embalagem input,.manual-embalagem select{width:100%;padding:12px;font-size:18px;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;background:#fff}
+.manual-embalagem button{background:#16865b;color:#fff;border:0;border-radius:8px;font-weight:bold}
+.manual-embalagem .secundario{background:#e7ece9;color:#26352d}
+.manual-ajuda{font-size:13px;color:#52645a;line-height:1.4}
+.manual-status{margin-top:12px;font-weight:bold;line-height:1.45}
 </style>
 <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
@@ -64,45 +60,30 @@ button{width:100%;margin-top:15px;padding:15px;font-size:18px}
   <input id="loteManual" type="text" placeholder="Digite o lote">
 </div>
 
-<!-- Formulário exclusivo do lançamento manual excepcional de Embalagem -->
-<div id="painelProducaoManualEmbalagem" class="manual-painel">
+<div id="painelProducaoManualEmbalagem" class="manual-embalagem">
   <h3>📦 PRODUÇÃO MANUAL — EMBALAGEM</h3>
-  <div id="etapaManualDados">
-    <div class="manual-campo">
-      <label for="manualLote">LOTE</label>
-      <input id="manualLote" type="text" placeholder="Digite o lote" autocomplete="off">
-    </div>
-    <div class="manual-campo">
-      <label for="manualQuantidade">QUANTIDADE PRODUZIDA</label>
-      <input id="manualQuantidade" type="number" min="1" step="1" inputmode="numeric" placeholder="Informe a quantidade">
-    </div>
-    <button type="button" class="manual-acao" onclick="avancarManualEmbalagem()">CONTINUAR</button>
+  <div id="etapaDadosProducaoManual">
+    <label for="manualLote">LOTE</label>
+    <input id="manualLote" type="text" placeholder="Digite o lote" autocomplete="off">
+    <label for="manualQuantidade">QUANTIDADE PRODUZIDA</label>
+    <input id="manualQuantidade" type="number" min="1" step="1" inputmode="numeric" placeholder="Informe a quantidade">
+    <button type="button" onclick="continuarProducaoManualEmbalagem()">CONTINUAR</button>
   </div>
-  <div id="etapaManualTempos" style="display:none">
-    <div class="manual-resumo">
-      <div><b>Lote:</b> <span id="manualResumoLote"></span></div>
-      <div><b>Quantidade:</b> <span id="manualResumoQuantidade"></span></div>
-      <div><b>Registrado por:</b> <span id="manualRegistradoPor"></span></div>
-    </div>
-    <div class="manual-campo">
-      <label for="manualOperador">OPERADOR QUE EXECUTOU A PRODUÇÃO</label>
-      <select id="manualOperador">
-        <option value="">Carregando operadores...</option>
-      </select>
-    </div>
-    <div class="manual-campo">
-      <label for="manualInicio">INÍCIO DA PRODUÇÃO</label>
-      <input id="manualInicio" type="datetime-local">
-    </div>
-    <div class="manual-campo">
-      <label for="manualFim">TÉRMINO DA PRODUÇÃO</label>
-      <input id="manualFim" type="datetime-local">
-    </div>
-    <div class="manual-aviso">Lançamento excepcional. Os horários informados serão considerados estimativas e ficarão identificados como registro manual, separados dos tempos reais da Selagem por QR Code.</div>
-    <button id="btnConfirmarManualEmbalagem" type="button" class="manual-acao" onclick="confirmarManualEmbalagem()">CONFIRMAR REGISTRO</button>
-    <button type="button" class="manual-secundario" onclick="voltarManualEmbalagem()">VOLTAR</button>
+  <div id="etapaDetalhesProducaoManual" style="display:none;">
+    <div class="manual-ajuda">Selecione quem executou a produção e informe os horários estimados da atividade.</div>
+    <label for="manualOperadorExecutor">OPERADOR QUE EXECUTOU A PRODUÇÃO</label>
+    <select id="manualOperadorExecutor">
+      <option value="">Carregando operadores...</option>
+    </select>
+    <label for="manualInicio">HORÁRIO INICIAL</label>
+    <input id="manualInicio" type="datetime-local">
+    <label for="manualFim">HORÁRIO FINAL</label>
+    <input id="manualFim" type="datetime-local">
+    <div class="manual-ajuda">Os horários informados serão registrados como estimados. O lançamento ficará identificado como MANUAL.</div>
+    <button type="button" onclick="confirmarProducaoManualEmbalagem()">CONFIRMAR REGISTRO</button>
+    <button type="button" class="secundario" onclick="voltarEtapaProducaoManualEmbalagem()">VOLTAR</button>
   </div>
-  <div id="statusManualEmbalagem" class="manual-status" aria-live="polite"></div>
+  <div id="statusProducaoManualEmbalagem" class="manual-status"></div>
 </div>
 
 <div id="ativacaoOperador" style="display:none; margin:15px 0; padding:15px; border:1px solid #ccc; border-radius:8px;">
@@ -114,7 +95,7 @@ button{width:100%;margin-top:15px;padding:15px;font-size:18px}
   <div id="statusAtivacao" style="margin-top:10px;"></div>
 </div>
 
-<button onclick="abrirCamera()">Abrir câmera</button>
+<button id="btnAbrirCamera" onclick="abrirCamera()">Abrir câmera</button>
 <div id="reader"></div>
 
 <div id="painelSelagemAtiva" class="selagem-painel">
@@ -376,6 +357,148 @@ async function ativarCelularEmbalagem() {
   }
 }
 
+// ============================================================
+// PRODUÇÃO MANUAL EXCEPCIONAL — EMBALAGEM
+// A autorização é feita pelo deviceId já vinculado ao Italo.
+// A lista de executores vem do cadastro de operadores do próprio
+// leitor QR (códigos de ativação e vínculos já existentes no GS).
+// ============================================================
+
+let dadosProducaoManualEmbalagem = null;
+
+function limparPainelProducaoManualEmbalagem() {
+  const painel = document.getElementById("painelProducaoManualEmbalagem");
+  if (!painel) return;
+  document.getElementById("manualLote").value = "";
+  document.getElementById("manualQuantidade").value = "";
+  document.getElementById("manualOperadorExecutor").innerHTML = '<option value="">Selecione o operador</option>';
+  document.getElementById("manualInicio").value = "";
+  document.getElementById("manualFim").value = "";
+  document.getElementById("etapaDadosProducaoManual").style.display = "block";
+  document.getElementById("etapaDetalhesProducaoManual").style.display = "none";
+  document.getElementById("statusProducaoManualEmbalagem").textContent = "";
+  dadosProducaoManualEmbalagem = null;
+}
+
+async function carregarOperadoresManualEmbalagem() {
+  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+  if (!deviceId) throw new Error("Este celular não está vinculado a um operador.");
+  const url = URL_API + "?acao=listarOperadoresManualEmbalagem&deviceId=" + encodeURIComponent(deviceId);
+  const resposta = await fetchSelagemComTimeout(url, 20000);
+  const dados = await resposta.json();
+  if (!dados || !dados.ok) throw new Error((dados && dados.erro) || "Não foi possível validar o acesso ao lançamento manual.");
+  if (!Array.isArray(dados.operadores) || !dados.operadores.length) {
+    throw new Error("Não há operadores vinculados ao cadastro de identificação do leitor QR.");
+  }
+  return dados.operadores;
+}
+
+async function prepararPainelProducaoManualEmbalagem() {
+  const painel = document.getElementById("painelProducaoManualEmbalagem");
+  const status = document.getElementById("statusProducaoManualEmbalagem");
+  limparPainelProducaoManualEmbalagem();
+  painel.style.display = "block";
+  status.textContent = "Verificando autorização deste celular...";
+  try {
+    const autorizado = await verificarVinculoEmbalagem();
+    if (!autorizado) throw new Error("Acesso não autorizado. Somente o celular já cadastrado para Italo Adriel pode realizar lançamentos manuais.");
+    const operadores = await carregarOperadoresManualEmbalagem();
+    const select = document.getElementById("manualOperadorExecutor");
+    select.innerHTML = '<option value="">Selecione o operador executor</option>';
+    operadores.forEach(function(nome) {
+      const option = document.createElement("option");
+      option.value = nome;
+      option.textContent = nome;
+      select.appendChild(option);
+    });
+    status.textContent = "Acesso autorizado para Italo Adriel. Informe o lote e a quantidade para continuar.";
+  } catch (erro) {
+    status.textContent = erro.message || String(erro);
+    document.getElementById("etapaDadosProducaoManual").style.display = "none";
+  }
+}
+
+async function continuarProducaoManualEmbalagem() {
+  const lote = document.getElementById("manualLote").value.trim();
+  const quantidade = Number(document.getElementById("manualQuantidade").value);
+  const status = document.getElementById("statusProducaoManualEmbalagem");
+  if (!lote) { status.textContent = "Informe o lote."; confirmarErro(); return; }
+  if (!Number.isInteger(quantidade) || quantidade <= 0) { status.textContent = "Informe uma quantidade inteira maior que zero."; confirmarErro(); return; }
+  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+  if (!deviceId) { status.textContent = "Identificador deste celular não encontrado."; confirmarErro(); return; }
+  status.textContent = "Carregando operadores cadastrados...";
+  try {
+    const operadores = await carregarOperadoresManualEmbalagem();
+    const select = document.getElementById("manualOperadorExecutor");
+    select.innerHTML = '<option value="">Selecione o operador executor</option>';
+    operadores.forEach(function(nome) {
+      const option = document.createElement("option");
+      option.value = nome;
+      option.textContent = nome;
+      select.appendChild(option);
+    });
+    dadosProducaoManualEmbalagem = {lote:lote, quantidade:quantidade};
+    document.getElementById("etapaDadosProducaoManual").style.display = "none";
+    document.getElementById("etapaDetalhesProducaoManual").style.display = "block";
+    status.textContent = "Selecione o executor e informe os horários estimados.";
+  } catch (erro) {
+    status.textContent = erro.message || String(erro);
+    confirmarErro();
+  }
+}
+
+function voltarEtapaProducaoManualEmbalagem() {
+  document.getElementById("etapaDetalhesProducaoManual").style.display = "none";
+  document.getElementById("etapaDadosProducaoManual").style.display = "block";
+  document.getElementById("statusProducaoManualEmbalagem").textContent = "Revise o lote e a quantidade, se necessário.";
+}
+
+async function confirmarProducaoManualEmbalagem() {
+  const status = document.getElementById("statusProducaoManualEmbalagem");
+  const operador = document.getElementById("manualOperadorExecutor").value;
+  const inicio = document.getElementById("manualInicio").value;
+  const fim = document.getElementById("manualFim").value;
+  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+  if (!dadosProducaoManualEmbalagem) { status.textContent = "Informe novamente o lote e a quantidade."; voltarEtapaProducaoManualEmbalagem(); return; }
+  if (!operador) { status.textContent = "Selecione o operador que executou a produção."; confirmarErro(); return; }
+  if (!inicio || !fim) { status.textContent = "Informe os horários inicial e final."; confirmarErro(); return; }
+  if (new Date(fim) <= new Date(inicio)) { status.textContent = "O horário final deve ser posterior ao horário inicial."; confirmarErro(); return; }
+  if (new Date(inicio) > new Date() || new Date(fim) > new Date()) { status.textContent = "Os horários não podem estar no futuro."; confirmarErro(); return; }
+  if (!deviceId) { status.textContent = "Identificador do celular não encontrado."; confirmarErro(); return; }
+  const botao = document.querySelector('#etapaDetalhesProducaoManual button[onclick="confirmarProducaoManualEmbalagem()"]');
+  botao.disabled = true;
+  status.textContent = "Registrando produção manual...";
+  try {
+    const p = dadosProducaoManualEmbalagem;
+    const url = URL_API + "?acao=registrarProducaoManualEmbalagem" +
+      "&deviceId=" + encodeURIComponent(deviceId) +
+      "&lote=" + encodeURIComponent(p.lote) +
+      "&quantidade=" + encodeURIComponent(p.quantidade) +
+      "&operador=" + encodeURIComponent(operador) +
+      "&inicio=" + encodeURIComponent(inicio) +
+      "&fim=" + encodeURIComponent(fim);
+    const resposta = await fetchSelagemComTimeout(url, 30000);
+    const dados = await resposta.json();
+    if (!dados || !dados.ok) throw new Error((dados && dados.erro) || "Não foi possível concluir o lançamento.");
+    document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
+    document.getElementById("resultado").innerHTML =
+      "✅ <b>PRODUÇÃO MANUAL REGISTRADA!</b><br><br>📦 Produto: " + dados.produto +
+      "<br>📋 Lote: " + dados.lote +
+      "<br>👤 Executor: " + dados.operador +
+      "<br>📊 Quantidade informada: " + dados.quantidadeInformada +
+      "<br>📦 Caixas equivalentes: " + dados.caixas +
+      "<br>⏱️ Duração estimada: " + dados.duracao +
+      "<br>📝 Registrado por: " + dados.registradoPor;
+    confirmarSucesso();
+    limparPainelProducaoManualEmbalagem();
+  } catch (erro) {
+    status.textContent = erro.message || String(erro);
+    confirmarErro();
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 const audioSucesso = new Audio("https://actions.google.com/sounds/v1/cartoon/pop.ogg");
 const audioErro = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
 const audioMeta = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
@@ -388,6 +511,9 @@ document.getElementById("setor").addEventListener("change", async function(){
   const opcaoCorte = document.getElementById("opcaoCorte");
   const campoLote = document.getElementById("campoLote");
   const labelLote = document.getElementById("labelLote");
+  document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
+  document.getElementById("btnAbrirCamera").style.display = "block";
+  limparPainelProducaoManualEmbalagem();
   await fecharCamera();
 
   const opcaoSelagem = document.getElementById("opcaoSelagem");
@@ -406,9 +532,6 @@ document.getElementById("setor").addEventListener("change", async function(){
     document.getElementById("loteManual").value = "";
   }
   document.getElementById("resultado").innerHTML = "";
-  document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
-  document.getElementById("campoLote").style.display = "none";
-  resetarFormularioManualEmbalagem();
 
   // Identificação automática somente para EMBALAGEM.
   // Nenhuma alteração é feita na seleção dos demais setores.
@@ -424,19 +547,17 @@ document.getElementById("tipoCorte").addEventListener("change", async function()
   const campoLote = document.getElementById("campoLote");
   if (this.value === "producao") {
     await fecharCamera();
-    document.getElementById("reader").innerHTML = "";
     if (document.getElementById("setor").value === "Embalagem") {
       campoLote.style.display = "none";
-      resetarFormularioManualEmbalagem();
-      document.getElementById("painelProducaoManualEmbalagem").style.display = "block";
-      document.getElementById("manualLote").focus();
+      document.getElementById("btnAbrirCamera").style.display = "none";
+      await prepararPainelProducaoManualEmbalagem();
     } else {
+      document.getElementById("btnAbrirCamera").style.display = "block";
       document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
       campoLote.style.display = "block";
       document.getElementById("loteManual").focus();
     }
   } else if (this.value === "embalagem" || this.value === "selagem") {
-    document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
     campoLote.style.display = "none";
     await fecharCamera();
     if (document.getElementById("setor").value === "Embalagem") {
@@ -462,8 +583,7 @@ document.getElementById("loteManual").addEventListener("keypress", async functio
   const lote = this.value.trim();
   if (lote === "") return;
 
-  // Embalagem utiliza o novo formulário com executor e horários estimados.
-  // Os demais setores mantêm integralmente o fluxo manual anterior.
+  // Embalagem possui formulário manual próprio com executor e horários estimados.
   if (document.getElementById("setor").value === "Embalagem") return;
 
   const quantidade = prompt("Digite a quantidade produzida:", "1");
@@ -539,142 +659,6 @@ document.getElementById("loteManual").addEventListener("keypress", async functio
     document.getElementById("resultado").innerHTML = "ERRO: " + erro;
     confirmarErro();
   }
-});
-
-// ========================================================
-// PRODUÇÃO MANUAL EXCEPCIONAL — EMBALAGEM
-// Acesso validado no servidor pelo deviceId vinculado ao Italo.
-// O executor é escolhido entre os operadores cadastrados.
-// ========================================================
-function resetarFormularioManualEmbalagem() {
-  const painel = document.getElementById("painelProducaoManualEmbalagem");
-  if (!painel) return;
-  document.getElementById("etapaManualDados").style.display = "block";
-  document.getElementById("etapaManualTempos").style.display = "none";
-  document.getElementById("manualLote").value = "";
-  document.getElementById("manualQuantidade").value = "";
-  document.getElementById("manualOperador").innerHTML = '<option value="">Selecione o operador</option>';
-  document.getElementById("manualInicio").value = "";
-  document.getElementById("manualFim").value = "";
-  document.getElementById("manualResumoLote").textContent = "";
-  document.getElementById("manualResumoQuantidade").textContent = "";
-  document.getElementById("manualRegistradoPor").textContent = "";
-  document.getElementById("statusManualEmbalagem").textContent = "";
-  document.getElementById("btnConfirmarManualEmbalagem").disabled = false;
-}
-
-async function avancarManualEmbalagem() {
-  const lote = document.getElementById("manualLote").value.trim();
-  const quantidade = Number(document.getElementById("manualQuantidade").value);
-  const status = document.getElementById("statusManualEmbalagem");
-  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
-  if (!lote) { status.textContent = "Informe o lote."; confirmarErro(); return; }
-  if (!Number.isInteger(quantidade) || quantidade <= 0) {
-    status.textContent = "Informe uma quantidade inteira maior que zero."; confirmarErro(); return;
-  }
-  if (!deviceId || !(await verificarVinculoEmbalagem())) {
-    status.textContent = "Acesso não autorizado. Somente o dispositivo cadastrado para Italo pode realizar lançamentos manuais.";
-    confirmarErro(); return;
-  }
-
-  status.textContent = "Validando autorização e carregando operadores...";
-  try {
-    const url = URL_API + "?acao=listarOperadoresManualEmbalagem&deviceId=" + encodeURIComponent(deviceId);
-    const resposta = await fetchSelagemComTimeout(url, 20000);
-    const dados = await resposta.json();
-    if (!dados || !dados.ok) throw new Error((dados && dados.erro) || "Não foi possível carregar os operadores.");
-    const select = document.getElementById("manualOperador");
-    select.innerHTML = '<option value="">Selecione o operador executor</option>';
-    (dados.operadores || []).forEach(nome => {
-      const option = document.createElement("option");
-      option.value = nome;
-      option.textContent = nome;
-      select.appendChild(option);
-    });
-    if (!(dados.operadores || []).length) throw new Error("Não há operadores cadastrados em Cadastro Prod e Metas, coluna A.");
-    document.getElementById("manualResumoLote").textContent = lote;
-    document.getElementById("manualResumoQuantidade").textContent = quantidade;
-    document.getElementById("manualRegistradoPor").textContent = dados.registradoPor || "Italo Adriel";
-    document.getElementById("etapaManualDados").style.display = "none";
-    document.getElementById("etapaManualTempos").style.display = "block";
-    status.textContent = "Informe o executor e os horários estimados da produção.";
-  } catch (erro) {
-    status.textContent = erro.message || String(erro);
-    confirmarErro();
-  }
-}
-
-function voltarManualEmbalagem() {
-  document.getElementById("etapaManualTempos").style.display = "none";
-  document.getElementById("etapaManualDados").style.display = "block";
-  document.getElementById("statusManualEmbalagem").textContent = "Confira o lote e a quantidade.";
-}
-
-async function confirmarManualEmbalagem() {
-  const lote = document.getElementById("manualLote").value.trim();
-  const quantidade = Number(document.getElementById("manualQuantidade").value);
-  const operador = document.getElementById("manualOperador").value;
-  const inicio = document.getElementById("manualInicio").value;
-  const fim = document.getElementById("manualFim").value;
-  const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
-  const status = document.getElementById("statusManualEmbalagem");
-  const botao = document.getElementById("btnConfirmarManualEmbalagem");
-
-  if (!operador) { status.textContent = "Selecione o operador que executou a produção."; confirmarErro(); return; }
-  if (!inicio || !fim) { status.textContent = "Informe o início e o término da produção."; confirmarErro(); return; }
-  const dataInicio = new Date(inicio);
-  const dataFim = new Date(fim);
-  if (isNaN(dataInicio.getTime()) || isNaN(dataFim.getTime()) || dataFim <= dataInicio) {
-    status.textContent = "O horário final deve ser posterior ao horário inicial."; confirmarErro(); return;
-  }
-  if (dataInicio > new Date() || dataFim > new Date()) {
-    status.textContent = "Os horários não podem estar no futuro."; confirmarErro(); return;
-  }
-  if (!deviceId) { status.textContent = "Identificador do dispositivo não encontrado. Faça a identificação novamente."; confirmarErro(); return; }
-
-  if (!confirm("Confirma o lançamento manual?\n\nLote: " + lote + "\nQuantidade: " + quantidade + "\nExecutor: " + operador + "\nInício: " + inicio.replace("T", " ") + "\nTérmino: " + fim.replace("T", " ") + "\n\nOs horários serão registrados como estimados.")) return;
-
-  botao.disabled = true;
-  status.textContent = "Gravando lançamento manual...";
-  try {
-    const parametros = new URLSearchParams({
-      acao: "registrarProducaoManualEmbalagem",
-      lote: lote,
-      quantidade: String(quantidade),
-      operador: operador,
-      inicio: inicio,
-      fim: fim,
-      deviceId: deviceId
-    });
-    const resposta = await fetchSelagemComTimeout(URL_API + "?" + parametros.toString(), 25000);
-    const dados = await resposta.json();
-    if (!dados || !dados.ok) throw new Error((dados && dados.erro) || "Não foi possível concluir o lançamento.");
-
-    status.innerHTML = "✅ LANÇAMENTO REGISTRADO!<br><br>📦 Lote: " + dados.lote +
-      "<br>🧵 Produto: " + dados.produto +
-      "<br>👤 Executor: " + dados.operador +
-      "<br>📝 Registrado por: " + dados.registradoPor +
-      "<br>📊 Quantidade informada: " + dados.quantidadeInformada +
-      "<br>📦 Caixas equivalentes: " + dados.caixas +
-      "<br>⏱️ Duração estimada: " + dados.duracao;
-    confirmarSucesso();
-    document.getElementById("manualLote").value = "";
-    document.getElementById("manualQuantidade").value = "";
-    document.getElementById("manualOperador").value = "";
-    document.getElementById("manualInicio").value = "";
-    document.getElementById("manualFim").value = "";
-    document.getElementById("etapaManualTempos").style.display = "none";
-    document.getElementById("etapaManualDados").style.display = "block";
-  } catch (erro) {
-    status.textContent = erro.message || String(erro);
-    confirmarErro();
-  } finally {
-    botao.disabled = false;
-  }
-}
-
-document.getElementById("manualQuantidade").addEventListener("keydown", function(e){
-  if (e.key === "Enter") { e.preventDefault(); avancarManualEmbalagem(); }
 });
 
 let html5QrCode = null;
@@ -803,13 +787,12 @@ async function abrirCamera(){
   if (tipo === "producao") {
     await fecharCamera();
     document.getElementById("reader").innerHTML = "";
-    document.getElementById("resultado").innerHTML = "";
     if (setor === "Embalagem") {
       document.getElementById("campoLote").style.display = "none";
-      document.getElementById("painelProducaoManualEmbalagem").style.display = "block";
-      document.getElementById("manualLote").focus();
+      document.getElementById("btnAbrirCamera").style.display = "none";
+      await prepararPainelProducaoManualEmbalagem();
     } else {
-      document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
+      document.getElementById("btnAbrirCamera").style.display = "block";
       document.getElementById("campoLote").style.display = "block";
       document.getElementById("loteManual").focus();
     }
