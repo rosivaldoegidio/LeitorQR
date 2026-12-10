@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central Sonora — Embalagem</title>
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#17212b;--muted:#687784;--green:#16865b;--blue:#2474b8;--amber:#b7791f;--red:#b42318;--line:#dce3e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}.brand h1{font-size:clamp(24px,4vw,36px);margin:0 0 6px}.brand p{margin:0;color:var(--muted)}
+.status{display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:bold}.dot{width:10px;height:10px;border-radius:50%;background:#b7791f}.dot.on{background:#16865b;box-shadow:0 0 0 4px #16865b22}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 22px}.btn{border:0;border-radius:10px;padding:14px 20px;font-size:16px;font-weight:bold;cursor:pointer}.btn-primary{background:var(--green);color:#fff}.btn-secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:not-allowed}
+.notice{background:#fff8e8;border:1px solid #f0d59c;color:#694d14;padding:14px 16px;border-radius:12px;line-height:1.45;margin-bottom:20px}.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-height:105px}.stat .num{font-size:32px;font-weight:800;display:block;margin-bottom:5px}.stat .label{font-size:13px;color:var(--muted);font-weight:bold;text-transform:uppercase;letter-spacing:.04em}
+.content{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:16px}.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}.panel h2{font-size:19px;margin:0 0 14px}.events{display:flex;flex-direction:column;gap:9px}.event{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:10px}.stripe{width:10px;height:42px;border-radius:8px;background:var(--green)}.stripe.manual{background:var(--blue)}.stripe.alert{background:var(--red)}.stripe.finish{background:#7254a3}.event-main{min-width:0}.event-title{font-weight:bold;margin-bottom:4px}.event-meta{font-size:13px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}.event-time{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.side-list{display:flex;flex-direction:column;gap:10px}.operator{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}.operator:last-child{border:0}.operator strong{overflow-wrap:anywhere}.small{font-size:12px;color:var(--muted)}.volume{display:flex;align-items:center;gap:10px;margin-top:16px}.volume input{width:100%}.footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.content{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{padding:14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:14px}.stat .num{font-size:27px}.event{grid-template-columns:10px minmax(0,1fr)}.event-time{grid-column:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>🔊 Central Sonora — Embalagem</h1><p>Confirmações de produção, selagem e alertas em tempo real</p></div>
+    <div class="status"><span id="statusDot" class="dot"></span><span id="statusTexto">Aguardando ativação do áudio</span></div>
+  </header>
+
+  <div class="notice" id="avisoAudio"><strong>Primeiro acesso:</strong> clique em “Ativar sinal sonoro” para liberar a reprodução de áudio neste computador. Recomendamos manter esta página aberta em primeiro plano e o computador conectado à caixa de som central.</div>
+  <div class="actions">
+    <button id="btnAudio" class="btn btn-primary" type="button">🔊 ATIVAR SINAL SONORO</button>
+    <button id="btnSilenciar" class="btn btn-secondary" type="button" disabled>Silenciar</button>
+    <button id="btnTeste" class="btn btn-secondary" type="button" disabled>Testar sinais</button>
+  </div>
+
+  <section class="stats">
+    <div class="stat"><span class="num" id="totalHoje">0</span><span class="label">Eventos hoje</span></div>
+    <div class="stat"><span class="num" id="totalEmbalagem">0</span><span class="label">Embalagem QR</span></div>
+    <div class="stat"><span class="num" id="totalSelagem">0</span><span class="label">Etapas de selagem</span></div>
+    <div class="stat"><span class="num" id="totalManual">0</span><span class="label">Produção manual</span></div>
+    <div class="stat"><span class="num" id="totalAlertas">0</span><span class="label">Alertas</span></div>
+  </section>
+
+  <main class="content">
+    <section class="panel">
+      <h2>Últimas confirmações e alertas</h2>
+      <div id="listaEventos" class="events"><div class="empty">Conectando ao servidor e carregando os últimos registros...</div></div>
+    </section>
+    <aside class="panel">
+      <h2>Operadores nas últimas confirmações</h2>
+      <div id="listaOperadores" class="side-list"><div class="empty">Aguardando eventos...</div></div>
+      <div class="volume"><label for="volumeSom"><strong>Volume do sinal</strong></label><input id="volumeSom" type="range" min="0.1" max="1" step="0.05" value="0.8"></div>
+      <p class="small">O volume também depende do volume do Windows e da caixa de som conectada.</p>
+      <p class="small" id="ultimaAtualizacao">Última consulta: —</p>
+    </aside>
+  </main>
+  <div class="footer">Central independente de eventos sonoros. Os registros de produção permanecem na aba Controle Selagem.</div>
+</div>
+<script>
+const URL_API = "https://script.google.com/macros/s/AKfycbzSzPQ4juT8DqWycGJFvyjylz6YmXpvoYsk2nMGHLQJlGIYdMdBOZHcgIIaPl6sZawKCQ/exec";
+let cursorEventos = 0;
+let audioAtivo = false;
+let silenciado = false;
+let contextoAudio = null;
+let consultaEmAndamento = false;
+let filaAudio = [];
+let eventosExibidos = [];
+let ultimoOperador = {};
+
+function criarContextoAudio(){
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) throw new Error("Este navegador não oferece suporte ao áudio WebAudio.");
+  if (!contextoAudio) contextoAudio = new C();
+  if (contextoAudio.state === "suspended") contextoAudio.resume();
+  return contextoAudio;
+}
+function tocarPadrao(tipo){
+  if (!audioAtivo || silenciado) return;
+  try{
+    const ctx = criarContextoAudio();
+    const seqs = {
+      EMBALAGEM_QR:[[880,.11],[1120,.15]],
+      SELAGEM_INICIADA:[[740,.10],[920,.10],[1180,.18]],
+      SELAGEM_FINALIZADA:[[660,.28],[980,.12],[1180,.16]],
+      PRODUCAO_MANUAL:[[620,.13],[820,.13],[1020,.13]],
+      ERRO_VALIDACAO:[[300,.22],[240,.30]]
+    };
+    const seq = seqs[tipo] || seqs.EMBALAGEM_QR;
+    let t = ctx.currentTime + .02;
+    const volume = Number(document.getElementById("volumeSom").value || .8);
+    seq.forEach(([freq,dur])=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type="sine"; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.linearRampToValueAtTime(.32*volume,t+.015);
+      gain.gain.setValueAtTime(.32*volume,t+Math.max(.02,dur-.035));
+      gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t+dur+.01);
+      t += dur+.075;
+    });
+  }catch(e){console.error(e);}
+}
+function nomeTipo(tipo){
+  return ({EMBALAGEM_QR:"Embalagem — leitura QR confirmada",SELAGEM_INICIADA:"Selagem iniciada",SELAGEM_FINALIZADA:"Selagem finalizada",PRODUCAO_MANUAL:"Produção manual registrada",ERRO_VALIDACAO:"Atenção — falha de validação"})[tipo] || tipo;
+}
+function classeTipo(tipo){
+  if(tipo==="ERRO_VALIDACAO") return "alert";
+  if(tipo==="PRODUCAO_MANUAL") return "manual";
+  if(tipo==="SELAGEM_FINALIZADA") return "finish";
+  return "";
+}
+function atualizarTotais(t){
+  document.getElementById("totalHoje").textContent=t.total||0;
+  document.getElementById("totalEmbalagem").textContent=t.embalagem||0;
+  document.getElementById("totalSelagem").textContent=t.selagem||0;
+  document.getElementById("totalManual").textContent=t.manual||0;
+  document.getElementById("totalAlertas").textContent=t.alertas||0;
+}
+function escapar(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderizar(){
+  const lista=document.getElementById("listaEventos");
+  if(!eventosExibidos.length){lista.innerHTML='<div class="empty">Nenhuma operação registrada hoje.</div>';}
+  else{
+    lista.innerHTML=eventosExibidos.slice(-30).reverse().map(e=>{
+      const meta=[e.operador,e.lote?"Lote: "+e.lote:"",e.produto?"Produto: "+e.produto:"",e.mensagem].filter(Boolean).join(" · ");
+      return '<article class="event"><span class="stripe '+classeTipo(e.tipo)+'"></span><div class="event-main"><div class="event-title">'+escapar(nomeTipo(e.tipo))+'</div><div class="event-meta">'+escapar(meta)+'</div></div><time class="event-time">'+escapar(e.horario||"")+'</time></article>';
+    }).join("");
+  }
+  const contagem={};
+  eventosExibidos.forEach(e=>{if(e.operador)contagem[e.operador]=(contagem[e.operador]||0)+1;});
+  const ops=Object.keys(contagem).sort((a,b)=>contagem[b]-contagem[a]);
+  document.getElementById("listaOperadores").innerHTML=ops.length?ops.map(n=>'<div class="operator"><strong>'+escapar(n)+'</strong><span>'+contagem[n]+' evento(s)</span></div>').join(""):'<div class="empty">Nenhum operador identificado nos eventos recentes.</div>';
+}
+function receberResposta(dados){
+  consultaEmAndamento=false;
+  if(!dados || !dados.ok) throw new Error((dados&&dados.erro)||"Resposta inválida do servidor");
+  atualizarTotais(dados.totaisHoje||{});
+  if(dados.inicial){
+    cursorEventos=Number(dados.cursor)||0;
+    eventosExibidos=dados.eventos||[];
+    renderizar();
+  }else{
+    const novos=dados.eventos||[];
+    novos.forEach(e=>{
+      if(!eventosExibidos.some(x=>x.id===e.id)) eventosExibidos.push(e);
+      filaAudio.push(e);
+    });
+    cursorEventos=Number(dados.cursor)||cursorEventos;
+    eventosExibidos=eventosExibidos.slice(-100);
+    renderizar();
+    tocarFila();
+  }
+  document.getElementById("ultimaAtualizacao").textContent="Última consulta: "+(dados.servidor||"agora");
+  document.getElementById("statusTexto").textContent=audioAtivo?(silenciado?"Conectado — áudio silenciado":"Central conectada e monitorando") : "Conectado — áudio ainda não ativado";
+  document.getElementById("statusDot").classList.add("on");
+}
+function tocarFila(){
+  if(!audioAtivo||silenciado||!filaAudio.length)return;
+  const e=filaAudio.shift();
+  tocarPadrao(e.tipo);
+  // Espaça eventos simultâneos para que cada confirmação seja audível.
+  setTimeout(tocarFila,650);
+}
+function consultar(){
+  if(consultaEmAndamento)return;
+  consultaEmAndamento=true;
+  const callback="centralSonoraCallback";
+  const url=URL_API+"?acao=consultarEventosSonorosEmbalagem&cursor="+encodeURIComponent(cursorEventos)+"&callback="+callback+"&_ts="+Date.now();
+  window[callback]=function(dados){try{receberResposta(dados);}catch(e){falhaConsulta(e);}finally{delete window[callback];if(script.parentNode)script.parentNode.removeChild(script);}};
+  const script=document.createElement("script");
+  script.src=url;
+  script.onerror=function(){falhaConsulta(new Error("Não foi possível consultar o servidor."));delete window[callback];if(script.parentNode)script.parentNode.removeChild(script);};
+  document.head.appendChild(script);
+  setTimeout(function(){if(consultaEmAndamento){falhaConsulta(new Error("Tempo de consulta excedido."));delete window[callback];if(script.parentNode)script.parentNode.removeChild(script);}},15000);
+}
+function falhaConsulta(erro){
+  consultaEmAndamento=false;
+  document.getElementById("statusTexto").textContent="Sem conexão com o servidor";
+  document.getElementById("statusDot").classList.remove("on");
+  console.warn(erro);
+}
+document.getElementById("btnAudio").addEventListener("click",function(){
+  try{
+    criarContextoAudio(); audioAtivo=true; silenciado=false;
+    document.getElementById("btnAudio").textContent="🔊 SINAL SONORO ATIVADO";
+    document.getElementById("btnSilenciar").disabled=false;
+    document.getElementById("btnTeste").disabled=false;
+    document.getElementById("avisoAudio").style.display="none";
+    tocarPadrao("EMBALAGEM_QR");
+    setTimeout(tocarFila,350);
+    document.getElementById("statusTexto").textContent="Central conectada e monitorando";
+  }catch(e){alert(e.message||e);}
+});
+document.getElementById("btnSilenciar").addEventListener("click",function(){
+  silenciado=!silenciado;
+  this.textContent=silenciado?"Ativar áudio":"Silenciar";
+  if(!silenciado)tocarFila();
+  document.getElementById("statusTexto").textContent=silenciado?"Conectado — áudio silenciado":"Central conectada e monitorando";
+});
+document.getElementById("btnTeste").addEventListener("click",function(){
+  ["EMBALAGEM_QR","SELAGEM_INICIADA","SELAGEM_FINALIZADA","PRODUCAO_MANUAL","ERRO_VALIDACAO"].forEach((t,i)=>setTimeout(()=>tocarPadrao(t),i*850));
+});
+consultar();
+setInterval(consultar,2500);
+</script>
+</body>
+</html>
