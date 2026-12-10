@@ -95,7 +95,7 @@ button{width:100%;margin-top:15px;padding:15px;font-size:18px}
   <div id="statusAtivacao" style="margin-top:10px;"></div>
 </div>
 
-<button id="btnAbrirCamera" onclick="abrirCamera()">Abrir câmera</button>
+<button onclick="abrirCamera()">Abrir câmera</button>
 <div id="reader"></div>
 
 <div id="painelSelagemAtiva" class="selagem-painel">
@@ -257,7 +257,7 @@ async function finalizarSelagem() {
         "✅ <b>SELAGEM FINALIZADA!</b><br><br>📦 Produto: " + p[2] +
         "<br>📋 Lote: " + p[1] + "<br>⏱️ Tempo real: " +
         formatarDuracaoNoCelular(Number(p[3]));
-      confirmarSucesso();
+      tocarSinalEmbalagem("SELAGEM_FINALIZADA");
       if (document.getElementById("setor").value === "Embalagem" &&
           document.getElementById("tipoCorte").value === "selagem") {
         if (!html5QrCode) await abrirCamera();
@@ -268,7 +268,8 @@ async function finalizarSelagem() {
       await consultarSelagemAberta();
       status.textContent = "Não foi possível confirmar a finalização. A operação foi preservada; tente novamente. " +
         (respostaFinal || (ultimoErro ? ultimoErro.message : ""));
-      confirmarErro();
+      tocarSinalEmbalagem("ERRO");
+      enviarAlertaCentralSonora(status.textContent, "FINALIZAR_SELAGEM");
     }
   } finally {
     finalizacaoSelagemEmAndamento = false;
@@ -394,6 +395,7 @@ async function carregarOperadoresManualEmbalagem() {
 }
 
 async function prepararPainelProducaoManualEmbalagem() {
+  ativarAudioEmbalagem();
   const painel = document.getElementById("painelProducaoManualEmbalagem");
   const status = document.getElementById("statusProducaoManualEmbalagem");
   limparPainelProducaoManualEmbalagem();
@@ -418,14 +420,19 @@ async function prepararPainelProducaoManualEmbalagem() {
   }
 }
 
+function sinalizarErroManualEmbalagem(mensagem) {
+  tocarSinalEmbalagem("ERRO");
+  enviarAlertaCentralSonora(mensagem || "Falha no lançamento manual", "PRODUCAO_MANUAL");
+}
+
 async function continuarProducaoManualEmbalagem() {
   const lote = document.getElementById("manualLote").value.trim();
   const quantidade = Number(document.getElementById("manualQuantidade").value);
   const status = document.getElementById("statusProducaoManualEmbalagem");
-  if (!lote) { status.textContent = "Informe o lote."; confirmarErro(); return; }
-  if (!Number.isInteger(quantidade) || quantidade <= 0) { status.textContent = "Informe uma quantidade inteira maior que zero."; confirmarErro(); return; }
+  if (!lote) { status.textContent = "Informe o lote."; sinalizarErroManualEmbalagem(status.textContent); return; }
+  if (!Number.isInteger(quantidade) || quantidade <= 0) { status.textContent = "Informe uma quantidade inteira maior que zero."; sinalizarErroManualEmbalagem(status.textContent); return; }
   const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
-  if (!deviceId) { status.textContent = "Identificador deste celular não encontrado."; confirmarErro(); return; }
+  if (!deviceId) { status.textContent = "Identificador deste celular não encontrado."; sinalizarErroManualEmbalagem(status.textContent); return; }
   status.textContent = "Carregando operadores cadastrados...";
   try {
     const operadores = await carregarOperadoresManualEmbalagem();
@@ -443,7 +450,7 @@ async function continuarProducaoManualEmbalagem() {
     status.textContent = "Selecione o executor e informe os horários estimados.";
   } catch (erro) {
     status.textContent = erro.message || String(erro);
-    confirmarErro();
+    sinalizarErroManualEmbalagem(status.textContent);
   }
 }
 
@@ -460,11 +467,11 @@ async function confirmarProducaoManualEmbalagem() {
   const fim = document.getElementById("manualFim").value;
   const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
   if (!dadosProducaoManualEmbalagem) { status.textContent = "Informe novamente o lote e a quantidade."; voltarEtapaProducaoManualEmbalagem(); return; }
-  if (!operador) { status.textContent = "Selecione o operador que executou a produção."; confirmarErro(); return; }
-  if (!inicio || !fim) { status.textContent = "Informe os horários inicial e final."; confirmarErro(); return; }
-  if (new Date(fim) <= new Date(inicio)) { status.textContent = "O horário final deve ser posterior ao horário inicial."; confirmarErro(); return; }
-  if (new Date(inicio) > new Date() || new Date(fim) > new Date()) { status.textContent = "Os horários não podem estar no futuro."; confirmarErro(); return; }
-  if (!deviceId) { status.textContent = "Identificador do celular não encontrado."; confirmarErro(); return; }
+  if (!operador) { status.textContent = "Selecione o operador que executou a produção."; sinalizarErroManualEmbalagem(status.textContent); return; }
+  if (!inicio || !fim) { status.textContent = "Informe os horários inicial e final."; sinalizarErroManualEmbalagem(status.textContent); return; }
+  if (new Date(fim) <= new Date(inicio)) { status.textContent = "O horário final deve ser posterior ao horário inicial."; sinalizarErroManualEmbalagem(status.textContent); return; }
+  if (new Date(inicio) > new Date() || new Date(fim) > new Date()) { status.textContent = "Os horários não podem estar no futuro."; sinalizarErroManualEmbalagem(status.textContent); return; }
+  if (!deviceId) { status.textContent = "Identificador do celular não encontrado."; sinalizarErroManualEmbalagem(status.textContent); return; }
   const botao = document.querySelector('#etapaDetalhesProducaoManual button[onclick="confirmarProducaoManualEmbalagem()"]');
   botao.disabled = true;
   status.textContent = "Registrando produção manual...";
@@ -489,11 +496,12 @@ async function confirmarProducaoManualEmbalagem() {
       "<br>📦 Caixas equivalentes: " + dados.caixas +
       "<br>⏱️ Duração estimada: " + dados.duracao +
       "<br>📝 Registrado por: " + dados.registradoPor;
-    confirmarSucesso();
+    tocarSinalEmbalagem("PRODUCAO_MANUAL");
     limparPainelProducaoManualEmbalagem();
   } catch (erro) {
     status.textContent = erro.message || String(erro);
-    confirmarErro();
+    tocarSinalEmbalagem("ERRO");
+    enviarAlertaCentralSonora(erro.message || String(erro), "PRODUCAO_MANUAL");
   } finally {
     botao.disabled = false;
   }
@@ -502,6 +510,71 @@ async function confirmarProducaoManualEmbalagem() {
 const audioSucesso = new Audio("https://actions.google.com/sounds/v1/cartoon/pop.ogg");
 const audioErro = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
 const audioMeta = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
+
+// Sinalização própria da Embalagem: sons curtos, distintos e locais.
+// O áudio só é disparado para sucesso depois do retorno OK do servidor.
+function contextoAudioEmbalagem() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!window.audioContextEmbalagem) window.audioContextEmbalagem = new AudioContextClass();
+  if (window.audioContextEmbalagem.state === "suspended") window.audioContextEmbalagem.resume();
+  return window.audioContextEmbalagem;
+}
+
+function ativarAudioEmbalagem() {
+  try {
+    const ctx = contextoAudioEmbalagem();
+    if (ctx) {
+      const osc = ctx.createOscillator();
+      const ganho = ctx.createGain();
+      ganho.gain.value = 0.0001;
+      osc.connect(ganho); ganho.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.02);
+    }
+  } catch (e) {}
+}
+
+function tocarSinalEmbalagem(tipo) {
+  try {
+    const ctx = contextoAudioEmbalagem();
+    if (!ctx) return;
+    const padroes = {
+      EMBALAGEM_QR: [[880,0.11],[1120,0.15]],
+      SELAGEM_INICIADA: [[740,0.10],[920,0.10],[1180,0.18]],
+      SELAGEM_FINALIZADA: [[660,0.28],[980,0.12],[1180,0.16]],
+      PRODUCAO_MANUAL: [[620,0.13],[820,0.13],[1020,0.13]],
+      ERRO: [[300,0.22],[240,0.30]]
+    };
+    const seq = padroes[tipo] || padroes.EMBALAGEM_QR;
+    let inicio = ctx.currentTime + 0.015;
+    seq.forEach(function(item) {
+      const osc = ctx.createOscillator();
+      const ganho = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(item[0], inicio);
+      ganho.gain.setValueAtTime(0.0001, inicio);
+      ganho.gain.linearRampToValueAtTime(0.30, inicio + 0.015);
+      ganho.gain.setValueAtTime(0.30, inicio + Math.max(0.02, item[1] - 0.035));
+      ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + item[1]);
+      osc.connect(ganho); ganho.connect(ctx.destination);
+      osc.start(inicio); osc.stop(inicio + item[1] + 0.01);
+      inicio += item[1] + 0.075;
+    });
+  } catch (e) { console.log("Sinal sonoro Embalagem indisponível:", e); }
+  if (navigator.vibrate) navigator.vibrate(tipo === "ERRO" ? [160,90,160] : 100);
+}
+
+async function enviarAlertaCentralSonora(mensagem, origem) {
+  try {
+    const deviceId = localStorage.getItem(CHAVE_DEVICE_EMBALAGEM);
+    if (!deviceId) return;
+    const url = URL_API + "?acao=registrarAlertaSonoroEmbalagem" +
+      "&deviceId=" + encodeURIComponent(deviceId) +
+      "&mensagem=" + encodeURIComponent(mensagem || "Falha de validação") +
+      "&origem=" + encodeURIComponent(origem || "CELULAR");
+    await fetchSelagemComTimeout(url, 10000);
+  } catch (e) { console.log("Não foi possível enviar alerta à central sonora:", e); }
+}
 
 // Todos os setores, inclusive Embalagem, seguem a mesma seleção de etapa.
 const setoresExistentes = ["Corte", "Costura", "Dobra", "Pacote", "Embalagem"];
@@ -512,7 +585,6 @@ document.getElementById("setor").addEventListener("change", async function(){
   const campoLote = document.getElementById("campoLote");
   const labelLote = document.getElementById("labelLote");
   document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
-  document.getElementById("btnAbrirCamera").style.display = "block";
   limparPainelProducaoManualEmbalagem();
   await fecharCamera();
 
@@ -549,10 +621,8 @@ document.getElementById("tipoCorte").addEventListener("change", async function()
     await fecharCamera();
     if (document.getElementById("setor").value === "Embalagem") {
       campoLote.style.display = "none";
-      document.getElementById("btnAbrirCamera").style.display = "none";
       await prepararPainelProducaoManualEmbalagem();
     } else {
-      document.getElementById("btnAbrirCamera").style.display = "block";
       document.getElementById("painelProducaoManualEmbalagem").style.display = "none";
       campoLote.style.display = "block";
       document.getElementById("loteManual").focus();
@@ -757,6 +827,7 @@ async function fecharCamera(){
 }
 
 async function abrirCamera(){
+  ativarAudioEmbalagem();
   audioSucesso.play().then(() => {
     audioSucesso.pause();
     audioSucesso.currentTime = 0;
@@ -789,10 +860,8 @@ async function abrirCamera(){
     document.getElementById("reader").innerHTML = "";
     if (setor === "Embalagem") {
       document.getElementById("campoLote").style.display = "none";
-      document.getElementById("btnAbrirCamera").style.display = "none";
       await prepararPainelProducaoManualEmbalagem();
     } else {
-      document.getElementById("btnAbrirCamera").style.display = "block";
       document.getElementById("campoLote").style.display = "block";
       document.getElementById("loteManual").focus();
     }
@@ -892,7 +961,7 @@ function iniciarLeitura(){
               "<br>⏱️ Início: " + formatarDataHoraSelagem(partes[4]) +
               "<br><br>Finalize esta caixa no botão verde.";
             await consultarSelagemAberta();
-            confirmarSucesso();
+            tocarSinalEmbalagem("SELAGEM_INICIADA");
           } else if (partes.length >= 4 && partes[3] === "META") {
             document.getElementById("resultado").innerHTML =
               "🎉 <b>LOTE FINALIZADO!</b><br><br>✅ Meta de caixas atingida.<br><br>📦 Lote: " +
@@ -901,14 +970,18 @@ function iniciarLeitura(){
           } else {
             document.getElementById("resultado").innerHTML =
               "✅ Leitura OK!<br><br>📦 Lote: " + lote + "<br>📍 Linha: C" + linha;
-            confirmarSucesso();
+            if (setor === "Embalagem") tocarSinalEmbalagem("EMBALAGEM_QR");
+            else confirmarSucesso();
           }
 
           ultimoCodigo = decodedText;
           ultimoHorario = agora;
         } else {
           document.getElementById("resultado").innerHTML = texto;
-          confirmarErro();
+          if (setor === "Embalagem") {
+            tocarSinalEmbalagem("ERRO");
+            enviarAlertaCentralSonora(texto, tipo === "selagem" ? "SELAGEM" : "EMBALAGEM_QR");
+          } else confirmarErro();
           if (setor === "Embalagem" && tipo === "selagem" &&
               texto.startsWith("SELAGEM_JA_ABERTA|")) {
             await consultarSelagemAberta();
@@ -928,7 +1001,10 @@ function iniciarLeitura(){
         }
       } catch(e) {
         document.getElementById("resultado").innerHTML = "Falha de comunicação. Verificando se a selagem foi registrada...";
-        confirmarErro();
+        if (setor === "Embalagem") {
+          tocarSinalEmbalagem("ERRO");
+          enviarAlertaCentralSonora("Falha de comunicação com o servidor", tipo === "selagem" ? "SELAGEM" : "EMBALAGEM_QR");
+        } else confirmarErro();
         if (setor === "Embalagem" && tipo === "selagem") {
           await consultarSelagemAberta();
         }
