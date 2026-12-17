@@ -423,6 +423,25 @@ body.produto-pdf-aberto{
  }
 }
 
+/* DESEMPENHO POR SERVIÇO — TELA EXCLUSIVA DA COSTURA */
+.desempenho-tv-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.desempenho-tv-periodo{color:var(--muted);font-size:13px;font-weight:700}
+.desempenho-tv-status{color:#8cf0bd;font-size:12px;font-weight:750;margin-top:8px}
+.desempenho-tv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;align-items:stretch}
+.desempenho-tv-card{min-width:0;min-height:245px;padding:18px 13px 14px;border:1px solid #294760;border-radius:16px;background:linear-gradient(160deg,#102b43,#0a2035);text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 12px 28px #0002}
+.desempenho-tv-nome{min-height:42px;display:flex;align-items:center;justify-content:center;color:#dceaf6;font-size:clamp(13px,1.1vw,17px);font-weight:900;letter-spacing:.025em;line-height:1.3;text-transform:uppercase;overflow-wrap:anywhere}
+.desempenho-tv-svg{display:block;width:100%;max-width:290px;height:auto;overflow:visible;margin:7px auto 0}
+.desempenho-tv-valor{font-size:23px;font-weight:900;fill:#fff}
+.desempenho-tv-escala{font-size:10px;fill:#9fb5c9}
+.desempenho-tv-vazio{grid-column:1/-1;padding:32px;text-align:center;color:var(--muted);border:1px dashed #35516a;border-radius:14px;background:#0b2137}
+body.tv-mode #DESEMPENHO_COSTURA h1{font-size:clamp(28px,3vw,44px)}
+body.tv-mode .desempenho-tv-card{min-height:clamp(260px,34vh,390px);padding:24px 18px}
+body.tv-mode .desempenho-tv-nome{font-size:clamp(16px,1.45vw,23px);min-height:54px}
+body.tv-mode .desempenho-tv-svg{max-width:390px}
+body.tv-mode .desempenho-tv-valor{font-size:27px}
+@media(max-width:850px){.desempenho-tv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.desempenho-tv-grid{grid-template-columns:1fr}.desempenho-tv-card{min-height:220px}}
+
 /* MODO TV */
 .fullscreen-btn{
  display:none;
@@ -588,7 +607,7 @@ body.tv-mode .metric .muted{font-size:13px;color:#d0dfeb}
   <div class="live" id="ultimaAtualizacao">● ÚLTIMA ATUALIZAÇÃO: --/--/---- --:--:--</div>
   <div class="rotation-timer" id="cronometroCiclo" aria-live="off" title="Tempo restante da apresentação atual">
    <span aria-hidden="true">⏱</span><span class="rotation-timer-label">PRÓXIMA TELA EM</span>
-   <span class="rotation-timer-value" id="tempoRestante">04:00</span>
+   <span class="rotation-timer-value" id="tempoRestante">03:00</span>
   </div>
   <div class="unit-card"><small>UNIDADE</small><strong>BAHIA</strong></div>
   <button class="fullscreen-btn" id="btnTelaCheia" type="button">⛶ Tela cheia</button>
@@ -640,6 +659,13 @@ body.tv-mode .metric .muted{font-size:13px;color:#d0dfeb}
  <div class="sectorhead"><div><h1>Costura</h1><p class="sub">Indicadores por lote e consolidado do setor.</p></div><input class="datepick dataPainel" type="date"></div>
  <div id="painelCOSTURA"></div>
 </section>
+<section id="DESEMPENHO_COSTURA" class="view">
+ <div class="desempenho-tv-topo">
+  <div><h1>Desempenho por serviço</h1><p class="sub">Desempenho dos serviços produzidos no setor de Costura.</p></div>
+  <div><div class="desempenho-tv-periodo" id="periodoDesempenhoCostura">Período: aguardando consulta...</div><div class="desempenho-tv-status" id="statusDesempenhoCostura">Consultando indicadores...</div></div>
+ </div>
+ <div id="gradeDesempenhoCostura" class="desempenho-tv-grid"><div class="desempenho-tv-vazio">Carregando desempenho por serviço...</div></div>
+</section>
 <section id="DOBRA" class="view">
  <div class="sectorhead"><div><h1>Dobra</h1><p class="sub">Indicadores por lote e consolidado do setor.</p></div><input class="datepick dataPainel" type="date"></div>
  <div id="painelDOBRA"></div>
@@ -657,6 +683,10 @@ body.tv-mode .metric .muted{font-size:13px;color:#d0dfeb}
 
 <script>
 const API_URL='https://script.google.com/a/macros/piong.com.br/s/AKfycbxQoZtRNj99JKbRIR7RD6ThG0xrLwxDFGqgNqU_N_ERr2t8vlg7SCzgolnHqUD1dUtWng/exec';
+// A tela exclusiva de desempenho reutiliza a mesma API e os mesmos dados do relatorio.html.
+const REPORT_API_URL='https://script.google.com/macros/s/AKfycbzJDjg9ilk0yz8CCd-p7zz1Wj1_pKOhRFWWjocAbtzJHGHnp-ZckKSkqpfdhSTorrMIsA/exec';
+let consultaDesempenhoCostura=false;
+let desempenhoCosturaAtualizadoEm=0;
 const $=id=>document.getElementById(id);
 let loteValido=null,buscaTimer=null;
 let podeEditarProgramacao=false;
@@ -1005,6 +1035,121 @@ function dataPainelAtiva(){
  return seletor&&seletor.value?seletor.value:($('filtroData').value||hoje);
 }
 
+/* =====================================================
+   DESEMPENHO POR SERVIÇO — COSTURA
+   Reaproveita a API, os registros e a regra de média do relatorio.html.
+===================================================== */
+function chamarApiRelatorioCostura(){
+ return new Promise((resolve,reject)=>{
+  if(!REPORT_API_URL||REPORT_API_URL.includes('COLE_AQUI')){
+   reject(new Error('A URL da API de relatórios não está configurada.'));
+   return;
+  }
+  const cb='desempenho_costura_cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+  const script=document.createElement('script');
+  let concluido=false;
+  const finalizar=(erro,dados)=>{
+   if(concluido)return;
+   concluido=true;
+   clearTimeout(timer);
+   delete window[cb];
+   script.remove();
+   erro?reject(erro):resolve(dados);
+  };
+  const timer=setTimeout(()=>finalizar(new Error('Tempo esgotado ao consultar o desempenho da Costura.')),30000);
+  window[cb]=dados=>finalizar(null,dados);
+  script.onerror=()=>finalizar(new Error('Falha ao consultar a API de relatórios da Costura.'));
+  const qs=new URLSearchParams({callback:cb,t:String(Date.now()),setor:'costura'});
+  script.src=REPORT_API_URL+'?'+qs.toString();
+  document.head.appendChild(script);
+ });
+}
+
+function fmtDesempenhoCostura(valor){
+ return Number(valor).toLocaleString('pt-BR',{maximumFractionDigits:2});
+}
+
+function agruparDesempenhoCostura(registros){
+ const mapa=new Map();
+ (Array.isArray(registros)?registros:[]).forEach(r=>{
+  const nome=String(r.servico||'').trim();
+  if(!nome)return;
+  const chave=nome.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
+  if(!mapa.has(chave))mapa.set(chave,{nome,desempenhos:[]});
+  const valor=r.desempenho;
+  if(valor!==null&&valor!==undefined&&valor!==''&&Number.isFinite(Number(valor))){
+   mapa.get(chave).desempenhos.push(Number(valor));
+  }
+ });
+ return Array.from(mapa.values()).map(item=>({
+  nome:item.nome,
+  desempenho:item.desempenhos.length
+   ?item.desempenhos.reduce((a,b)=>a+b,0)/item.desempenhos.length
+   :null
+ })).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
+}
+
+function renderDesempenhoCostura(itens){
+ const grade=$('gradeDesempenhoCostura');
+ if(!itens.length){
+  grade.innerHTML='<div class="desempenho-tv-vazio">Não há serviços de Costura com registros no período consultado.</div>';
+  return;
+ }
+ const valores=itens.map(x=>x.desempenho===null?null:Number(x.desempenho)*100)
+  .filter(x=>x!==null&&Number.isFinite(x));
+ const maior=valores.length?Math.max(...valores):0;
+ const maximo=Math.max(150,Math.ceil(maior/50)*50);
+ const comprimento=251.327;
+ grade.innerHTML=itens.map(item=>{
+  const valor=item.desempenho===null?null:Number(item.desempenho)*100;
+  const valido=valor!==null&&Number.isFinite(valor);
+  const percentual=valido?Math.max(0,Math.min(maximo,valor)):0;
+  const progresso=comprimento*(percentual/maximo);
+  const restante=comprimento-progresso;
+  const cor=!valido?'#647b90':valor>=85?'#22b879':valor>=75?'#e2a52e':'#e05252';
+  const texto=valido?fmtDesempenhoCostura(valor)+'%':'N/D';
+  const nome=esc(item.nome);
+  return `<article class="desempenho-tv-card">
+   <div class="desempenho-tv-nome">${nome}</div>
+   <svg class="desempenho-tv-svg" viewBox="0 0 200 122" role="img" aria-label="${nome}: ${texto}">
+    <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="#29465f" stroke-width="13" stroke-linecap="round"/>
+    <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="${cor}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${progresso.toFixed(2)} ${restante.toFixed(2)}"/>
+    <text x="100" y="83" text-anchor="middle" class="desempenho-tv-valor">${texto}</text>
+    <text x="18" y="119" text-anchor="start" class="desempenho-tv-escala">0%</text>
+    <text x="182" y="119" text-anchor="end" class="desempenho-tv-escala">${fmtDesempenhoCostura(maximo)}%</text>
+   </svg>
+  </article>`;
+ }).join('');
+}
+
+async function atualizarDesempenhoCostura(forcar=false){
+ if(consultaDesempenhoCostura)return;
+ if(!forcar&&Date.now()-desempenhoCosturaAtualizadoEm<12000)return;
+ consultaDesempenhoCostura=true;
+ $('statusDesempenhoCostura').textContent='Atualizando indicadores...';
+ try{
+  const resposta=await chamarApiRelatorioCostura();
+  if(!resposta||!resposta.ok)throw new Error(resposta?.mensagem||'A API não retornou os dados de desempenho.');
+  const setores=resposta.setores||{};
+  const registros=setores.costura||setores.COSTURA||[];
+  const itens=agruparDesempenhoCostura(registros);
+  renderDesempenhoCostura(itens);
+  const periodo=resposta.periodo||{};
+  $('periodoDesempenhoCostura').textContent='Período: '+(periodo.inicio||'não informado')+' a '+(periodo.fim||'não informado');
+  const agora=new Date();
+  $('statusDesempenhoCostura').textContent='● ATUALIZADO: '+agora.toLocaleTimeString('pt-BR',{hour12:false});
+  desempenhoCosturaAtualizadoEm=Date.now();
+  marcarAtualizacao();
+ }catch(e){
+  $('statusDesempenhoCostura').textContent='Não foi possível atualizar: '+e.message;
+  if(!$('gradeDesempenhoCostura').querySelector('.desempenho-tv-card')){
+   $('gradeDesempenhoCostura').innerHTML='<div class="desempenho-tv-vazio">Não foi possível carregar os indicadores. A tela tentará novamente automaticamente.</div>';
+  }
+ }finally{
+  consultaDesempenhoCostura=false;
+ }
+}
+
 async function atualizarPainel(){
  const data=dataPainelAtiva();
  const telaAtiva=document.querySelector('.view.active')?.id||'programacao';
@@ -1076,7 +1221,8 @@ function abrir(v){
  }
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
- if(v!=='programacao')atualizarPainel();
+ if(v==='DESEMPENHO_COSTURA')atualizarDesempenhoCostura(true);
+ else if(v!=='programacao')atualizarPainel();
  return true;
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>abrir(b.dataset.view));
@@ -1094,6 +1240,7 @@ $('btnTelaCheia').onclick=async()=>{
 setInterval(()=>{
  const tela=document.querySelector('.view.active')?.id;
  if(tela==='programacao')carregarProgramacao();
+ else if(tela==='DESEMPENHO_COSTURA')atualizarDesempenhoCostura();
  else if(tela)atualizarPainel();
 },15000);
 
@@ -1110,14 +1257,15 @@ if(modoTVValido){
  })();
 }
 
-/* CICLO AUTOMÁTICO PARA AS TVs DE COSTURA, DOBRA E PACOTE
-   SETOR: 4 minutos | GESTÃO À VISTA (GERAL): 1 minuto
-   O cronômetro acompanha os mesmos prazos da alternância, sem recarregar a página. */
+/* CICLO AUTOMÁTICO DAS TVs
+   COSTURA: PRODUÇÃO 3 MIN | DESEMPENHO 2 MIN | GESTÃO À VISTA 1 MIN.
+   DOBRA/PACOTE: SETOR 4 MIN | GESTÃO À VISTA 1 MIN (regra original). */
 if(modoTVValido){
- let exibindoGeral=false;
  let fimDaApresentacao=0;
  const elementoCronometro=$('cronometroCiclo');
  const elementoTempo=$('tempoRestante');
+ let intervaloCronometro=null;
+ let temporizadorEtapa=null;
 
  function atualizarCronometro(){
   const restante=Math.max(0,Math.ceil((fimDaApresentacao-Date.now())/1000));
@@ -1127,22 +1275,47 @@ if(modoTVValido){
   elementoCronometro.classList.toggle('warning',restante<=30);
  }
 
- function alternarSetorGeral(){
-  const duracao=exibindoGeral?60000:240000;
+ function iniciarEtapa(view,duracao,aoFinalizar){
+  if(intervaloCronometro)clearInterval(intervaloCronometro);
+  if(temporizadorEtapa)clearTimeout(temporizadorEtapa);
+  abrir(view);
   fimDaApresentacao=Date.now()+duracao;
   atualizarCronometro();
-  const intervaloCronometro=setInterval(atualizarCronometro,250);
-
-  setTimeout(()=>{
-   clearInterval(intervaloCronometro);
-   exibindoGeral=!exibindoGeral;
-   abrir(exibindoGeral?'GERAL':telaTV);
-   alternarSetorGeral();
-  },duracao);
+  intervaloCronometro=setInterval(atualizarCronometro,250);
+  temporizadorEtapa=setTimeout(aoFinalizar,duracao);
  }
 
- alternarSetorGeral();
+ if(modoTV==='costura'){
+  const etapas=[
+   {view:'COSTURA',duracao:180000},
+   {view:'DESEMPENHO_COSTURA',duracao:120000},
+   {view:'GERAL',duracao:60000}
+  ];
+  let indice=0;
+  function proximaEtapa(){
+   indice=(indice+1)%etapas.length;
+   iniciarEtapa(etapas[indice].view,etapas[indice].duracao,proximaEtapa);
+  }
+  iniciarEtapa(etapas[0].view,etapas[0].duracao,proximaEtapa);
+ }else{
+  let exibindoGeral=false;
+  function alternarSetorGeral(){
+   const duracao=exibindoGeral?60000:240000;
+   const view=exibindoGeral?'GERAL':telaTV;
+   if(intervaloCronometro)clearInterval(intervaloCronometro);
+   abrir(view);
+   fimDaApresentacao=Date.now()+duracao;
+   atualizarCronometro();
+   intervaloCronometro=setInterval(atualizarCronometro,250);
+   temporizadorEtapa=setTimeout(()=>{
+    exibindoGeral=!exibindoGeral;
+    alternarSetorGeral();
+   },duracao);
+  }
+  alternarSetorGeral();
+ }
 }
+
 </script>
 </body>
 </html>
