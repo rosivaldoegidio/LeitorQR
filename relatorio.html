@@ -1303,10 +1303,11 @@ String(v??'').trim().toLocaleUpperCase('pt-BR').replace(/\s+/g,' ');
 
 // CLASSIFICAÇÃO ÚNICA DE PRODUTOS ESTÉREIS E NÃO ESTÉREIS.
 // Todos os códigos que começam com um dos prefixos abaixo são NÃO ESTÉREIS.
-// TL é uma exceção: somente o código completo TL 700025-00 é NÃO ESTÉRIL.
+// KC NÃO é mais um prefixo: somente os códigos completos KC 488201-00 e
+// KC 488200-00 são NÃO ESTÉREIS, assim como o código completo TL 700025-00.
 // Todos os demais códigos são classificados como ESTÉREIS.
 const PREFIXOS_NAO_ESTERIL = [
-  'IN','CBN','AN','CP','BO','KC','PR','TO','FR','GO','MA','MN','CA'
+  'IN','CBN','AN','CP','BO','PR','TO','FR','GO','MA','MN','CA'
 ];
 
 // Remove somente separadores de formatação para comparar códigos completos
@@ -1314,7 +1315,11 @@ const PREFIXOS_NAO_ESTERIL = [
 const normalizarCodigoClassificacao = valor =>
   normalizar(valor).replace(/[\s._/-]/g, '');
 
-const CODIGOS_EXATOS_NAO_ESTERIL = new Set(['TL70002500']);
+const CODIGOS_EXATOS_NAO_ESTERIL = new Set([
+  'TL70002500',
+  'KC48820100',
+  'KC48820000'
+]);
 
 const ehNaoEsteril = r => {
   const codigo = normalizarCodigoClassificacao(r.produto);
