@@ -436,6 +436,8 @@ body.produto-pdf-aberto{
 .desempenho-tv-vazio{grid-column:1/-1;padding:32px;text-align:center;color:var(--muted);border:1px dashed #35516a;border-radius:14px;background:#0b2137}
 body.tv-mode #DESEMPENHO_COSTURA h1{font-size:clamp(28px,3vw,44px)}
 body.tv-mode #DESEMPENHO_COSTURA{min-height:calc(100dvh - 135px - 60px)}
+body.tv-mode #DESEMPENHO_DOBRA h1{font-size:clamp(28px,3vw,44px)}
+body.tv-mode #DESEMPENHO_DOBRA{min-height:calc(100dvh - 135px - 60px)}
 body.tv-mode .desempenho-tv-grid{gap:clamp(12px,1.1vw,20px)}
 body.tv-mode .desempenho-tv-card{min-height:0;padding:clamp(16px,1.5vw,28px)}
 body.tv-mode .desempenho-tv-nome{font-size:clamp(17px,1.55vw,26px);min-height:clamp(48px,6vh,72px)}
@@ -668,6 +670,13 @@ body.tv-mode .metric .muted{font-size:13px;color:#d0dfeb}
  </div>
  <div id="gradeDesempenhoCostura" class="desempenho-tv-grid"><div class="desempenho-tv-vazio">Carregando desempenho por serviço...</div></div>
 </section>
+<section id="DESEMPENHO_DOBRA" class="view">
+ <div class="desempenho-tv-topo">
+  <div><h1>Desempenho por serviço</h1><p class="sub">Desempenho dos serviços produzidos no setor de Dobra.</p></div>
+  <div><div class="desempenho-tv-periodo" id="periodoDesempenhoDobra">Período: aguardando consulta...</div><div class="desempenho-tv-status" id="statusDesempenhoDobra">Consultando indicadores...</div></div>
+ </div>
+ <div id="gradeDesempenhoDobra" class="desempenho-tv-grid"><div class="desempenho-tv-vazio">Carregando desempenho por serviço...</div></div>
+</section>
 <section id="DOBRA" class="view">
  <div class="sectorhead"><div><h1>Dobra</h1><p class="sub">Indicadores por lote e consolidado do setor.</p></div><input class="datepick dataPainel" type="date"></div>
  <div id="painelDOBRA"></div>
@@ -689,6 +698,8 @@ const API_URL='https://script.google.com/a/macros/piong.com.br/s/AKfycbxQoZtRNj9
 const REPORT_API_URL='https://script.google.com/macros/s/AKfycbzJDjg9ilk0yz8CCd-p7zz1Wj1_pKOhRFWWjocAbtzJHGHnp-ZckKSkqpfdhSTorrMIsA/exec';
 let consultaDesempenhoCostura=false;
 let desempenhoCosturaAtualizadoEm=0;
+let consultaDesempenhoDobra=false;
+let desempenhoDobraAtualizadoEm=0;
 const $=id=>document.getElementById(id);
 let loteValido=null,buscaTimer=null;
 let podeEditarProgramacao=false;
@@ -1204,6 +1215,174 @@ async function atualizarDesempenhoCostura(forcar=false){
  }
 }
 
+
+/* =====================================================
+   DESEMPENHO POR SERVIÇO — DOBRA
+   Reaproveita a API, os registros e a regra de média do relatorio.html.
+===================================================== */
+function chamarApiRelatorioDobra(){
+ return new Promise((resolve,reject)=>{
+  if(!REPORT_API_URL||REPORT_API_URL.includes('COLE_AQUI')){
+   reject(new Error('A URL da API de relatórios não está configurada.'));
+   return;
+  }
+  const cb='desempenho_dobra_cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+  const script=document.createElement('script');
+  let concluido=false;
+  const finalizar=(erro,dados)=>{
+   if(concluido)return;
+   concluido=true;
+   clearTimeout(timer);
+   delete window[cb];
+   script.remove();
+   erro?reject(erro):resolve(dados);
+  };
+  const timer=setTimeout(()=>finalizar(new Error('Tempo esgotado ao consultar o desempenho da Dobra.')),30000);
+  window[cb]=dados=>finalizar(null,dados);
+  script.onerror=()=>finalizar(new Error('Falha ao consultar a API de relatórios da Dobra.'));
+  // A tela de desempenho segue a mesma data selecionada no painel de PRODUÇÃO da Dobra.
+  // Não utiliza as datas independentes selecionadas no relatorio.html.
+  const seletorDataProducao=document.querySelector('#DOBRA .dataPainel');
+  const dataProducao=(seletorDataProducao&&seletorDataProducao.value)
+   ?seletorDataProducao.value:hoje;
+
+  // A API de relatórios aceita início/fim; ambos recebem o dia selecionado na produção.
+  const qs=new URLSearchParams({
+   callback:cb,
+   t:String(Date.now()),
+   setor:'dobra',
+   inicio:dataProducao,
+   fim:dataProducao
+  });
+  script.src=REPORT_API_URL+'?'+qs.toString();
+  document.head.appendChild(script);
+ });
+}
+
+function fmtDesempenhoDobra(valor){
+ return Number(valor).toLocaleString('pt-BR',{maximumFractionDigits:2});
+}
+
+function agruparDesempenhoDobra(registros){
+ const mapa=new Map();
+ (Array.isArray(registros)?registros:[]).forEach(r=>{
+  const nome=String(r.produto||'').trim();
+  if(!nome)return;
+  const chave=nome.toLocaleUpperCase('pt-BR').replace(/\s+/g,' ').trim();
+  if(!mapa.has(chave))mapa.set(chave,{nome,desempenhos:[]});
+  const valor=r.desempenho;
+  if(valor!==null&&valor!==undefined&&valor!==''&&Number.isFinite(Number(valor))){
+   mapa.get(chave).desempenhos.push(Number(valor));
+  }
+ });
+ return Array.from(mapa.values()).map(item=>({
+  nome:item.nome,
+  desempenho:item.desempenhos.length
+   ?item.desempenhos.reduce((a,b)=>a+b,0)/item.desempenhos.length
+   :null
+ })).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
+}
+
+function ajustarGradeDesempenhoDobra(){
+ const grade=$('gradeDesempenhoDobra');
+ const tela=$('DESEMPENHO_DOBRA');
+ if(!grade||!tela||!document.body.classList.contains('tv-mode')||!tela.classList.contains('active'))return;
+ const quantidade=grade.querySelectorAll('.desempenho-tv-card').length;
+ if(!quantidade)return;
+ const cabecalho=document.querySelector('header');
+ const principal=document.querySelector('main');
+ const topo=tela.querySelector('.desempenho-tv-topo');
+ const estiloPrincipal=getComputedStyle(principal);
+ const alturaCabecalho=cabecalho?.getBoundingClientRect().height||0;
+ const alturaTopo=topo?.getBoundingClientRect().height||0;
+ const espacamentoTopo=parseFloat(estiloPrincipal.paddingTop)||0;
+ const espacamentoBase=parseFloat(estiloPrincipal.paddingBottom)||0;
+ const largura=Math.max(320,principal.clientWidth);
+ const altura=Math.max(240,window.innerHeight-alturaCabecalho-espacamentoTopo-espacamentoBase-alturaTopo-48);
+ const proporcao=largura/altura;
+ let melhorColunas=1,melhorPontuacao=Infinity,melhorLinhas=quantidade;
+ for(let colunas=1;colunas<=quantidade;colunas++){
+  const linhas=Math.ceil(quantidade/colunas);
+  const proporcaoCartao=proporcao*linhas/colunas;
+  const espacosVazios=colunas*linhas-quantidade;
+  const pontuacao=Math.abs(Math.log(proporcaoCartao/1.85))+espacosVazios*0.24;
+  if(pontuacao<melhorPontuacao){melhorPontuacao=pontuacao;melhorColunas=colunas;melhorLinhas=linhas;}
+ }
+ grade.style.gridTemplateColumns=`repeat(${melhorColunas},minmax(0,1fr))`;
+ grade.style.gridTemplateRows=`repeat(${melhorLinhas},minmax(0,1fr))`;
+ grade.style.height=`${altura}px`;
+ const estiloGrade=getComputedStyle(grade);
+ const gapColuna=parseFloat(estiloGrade.columnGap)||14;
+ const gapLinha=parseFloat(estiloGrade.rowGap)||14;
+ const larguraCartao=(largura-gapColuna*(melhorColunas-1))/melhorColunas;
+ const alturaCartao=(altura-gapLinha*(melhorLinhas-1))/melhorLinhas;
+ const larguraMaximaDoVelocimetro=Math.max(150,Math.min(larguraCartao-36,(alturaCartao-115)*200/122,520));
+ grade.style.setProperty('--desempenho-gauge-width',`${larguraMaximaDoVelocimetro}px`);
+}
+
+function renderDesempenhoDobra(itens){
+ const grade=$('gradeDesempenhoDobra');
+ if(!itens.length){
+  grade.innerHTML='<div class="desempenho-tv-vazio">Não há produtos/serviços de Dobra com registros no período consultado.</div>';
+  grade.style.height='auto';
+  return;
+ }
+ const valores=itens.map(x=>x.desempenho===null?null:Number(x.desempenho)*100)
+  .filter(x=>x!==null&&Number.isFinite(x));
+ const maior=valores.length?Math.max(...valores):0;
+ const maximo=Math.max(150,Math.ceil(maior/50)*50);
+ const comprimento=251.327;
+ grade.innerHTML=itens.map(item=>{
+  const valor=item.desempenho===null?null:Number(item.desempenho)*100;
+  const valido=valor!==null&&Number.isFinite(valor);
+  const percentual=valido?Math.max(0,Math.min(maximo,valor)):0;
+  const progresso=comprimento*(percentual/maximo);
+  const restante=comprimento-progresso;
+  const cor=!valido?'#647b90':valor>=85?'#22b879':valor>=75?'#e2a52e':'#e05252';
+  const texto=valido?fmtDesempenhoDobra(valor)+'%':'N/D';
+  const nome=esc(item.nome);
+  return `<article class="desempenho-tv-card">
+   <div class="desempenho-tv-nome">${nome}</div>
+   <svg class="desempenho-tv-svg" viewBox="0 0 200 122" role="img" aria-label="${nome}: ${texto}">
+    <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="#29465f" stroke-width="13" stroke-linecap="round"/>
+    <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="${cor}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${progresso.toFixed(2)} ${restante.toFixed(2)}"/>
+    <text x="100" y="83" text-anchor="middle" class="desempenho-tv-valor">${texto}</text>
+    <text x="18" y="119" text-anchor="start" class="desempenho-tv-escala">0%</text>
+    <text x="182" y="119" text-anchor="end" class="desempenho-tv-escala">${fmtDesempenhoDobra(maximo)}%</text>
+   </svg>
+  </article>`;
+ }).join('');
+ requestAnimationFrame(ajustarGradeDesempenhoDobra);
+}
+
+async function atualizarDesempenhoDobra(forcar=false){
+ if(consultaDesempenhoDobra)return;
+ if(!forcar&&Date.now()-desempenhoDobraAtualizadoEm<12000)return;
+ consultaDesempenhoDobra=true;
+ $('statusDesempenhoDobra').textContent='Atualizando indicadores...';
+ try{
+  const resposta=await chamarApiRelatorioDobra();
+  if(!resposta||!resposta.ok)throw new Error(resposta?.mensagem||'A API não retornou os dados de desempenho.');
+  const setores=resposta.setores||{};
+  const registros=setores.dobra||setores.DOBRA||[];
+  const itens=agruparDesempenhoDobra(registros);
+  renderDesempenhoDobra(itens);
+  const periodo=resposta.periodo||{};
+  $('periodoDesempenhoDobra').textContent='Período: '+(periodo.inicio||'não informado')+' a '+(periodo.fim||'não informado');
+  const agora=new Date();
+  $('statusDesempenhoDobra').textContent='● ATUALIZADO: '+agora.toLocaleTimeString('pt-BR',{hour12:false});
+  desempenhoDobraAtualizadoEm=Date.now();
+  marcarAtualizacao();
+ }catch(e){
+  $('statusDesempenhoDobra').textContent='Não foi possível atualizar: '+e.message;
+  if(!$('gradeDesempenhoDobra').querySelector('.desempenho-tv-card')){
+   $('gradeDesempenhoDobra').innerHTML='<div class="desempenho-tv-vazio">Não foi possível carregar os indicadores. A tela tentará novamente automaticamente.</div>';
+  }
+ }finally{
+  consultaDesempenhoDobra=false;
+ }
+}
+
 async function atualizarPainel(){
  const data=dataPainelAtiva();
  const telaAtiva=document.querySelector('.view.active')?.id||'programacao';
@@ -1278,12 +1457,15 @@ function abrir(v){
  if(v==='DESEMPENHO_COSTURA'){
   requestAnimationFrame(ajustarGradeDesempenhoCostura);
   atualizarDesempenhoCostura(true);
+ }else if(v==='DESEMPENHO_DOBRA'){
+  requestAnimationFrame(ajustarGradeDesempenhoDobra);
+  atualizarDesempenhoDobra(true);
  }else if(v!=='programacao')atualizarPainel();
  return true;
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>abrir(b.dataset.view));
 document.querySelectorAll('.dataPainel').forEach(x=>x.onchange=atualizarPainel);
-window.addEventListener('resize',()=>requestAnimationFrame(ajustarGradeDesempenhoCostura));
+window.addEventListener('resize',()=>{requestAnimationFrame(ajustarGradeDesempenhoCostura);requestAnimationFrame(ajustarGradeDesempenhoDobra);});
 
 /* TELA CHEIA */
 $('btnTelaCheia').onclick=async()=>{
@@ -1298,6 +1480,7 @@ setInterval(()=>{
  const tela=document.querySelector('.view.active')?.id;
  if(tela==='programacao')carregarProgramacao();
  else if(tela==='DESEMPENHO_COSTURA')atualizarDesempenhoCostura();
+ else if(tela==='DESEMPENHO_DOBRA')atualizarDesempenhoDobra();
  else if(tela)atualizarPainel();
 },15000);
 
@@ -1315,8 +1498,8 @@ if(modoTVValido){
 }
 
 /* CICLO AUTOMÁTICO DAS TVs
-   COSTURA: PRODUÇÃO 2 MIN | DESEMPENHO 2 MIN | GESTÃO À VISTA 1 MIN.
-   DOBRA/PACOTE: SETOR 4 MIN | GESTÃO À VISTA 1 MIN (regra original). */
+   COSTURA/DOBRA: PRODUÇÃO 2 MIN | DESEMPENHO 2 MIN | GESTÃO À VISTA 1 MIN.
+   PACOTE: SETOR 4 MIN | GESTÃO À VISTA 1 MIN (regra original). */
 if(modoTVValido){
  let fimDaApresentacao=0;
  const elementoCronometro=$('cronometroCiclo');
@@ -1342,10 +1525,14 @@ if(modoTVValido){
   temporizadorEtapa=setTimeout(aoFinalizar,duracao);
  }
 
- if(modoTV==='costura'){
-  const etapas=[
+ if(modoTV==='costura'||modoTV==='dobra'){
+  const etapas=modoTV==='costura'?[ 
    {view:'COSTURA',duracao:120000},
    {view:'DESEMPENHO_COSTURA',duracao:120000},
+   {view:'GERAL',duracao:60000}
+  ]:[
+   {view:'DOBRA',duracao:120000},
+   {view:'DESEMPENHO_DOBRA',duracao:120000},
    {view:'GERAL',duracao:60000}
   ];
   let indice=0;
