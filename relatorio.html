@@ -182,6 +182,11 @@ label{color:#b9cde0}
 @media(max-width:560px){.selagem-operacao-detalhes{grid-template-columns:1fr 1fr}.selagem-operador-nome{font-size:21px}.selagem-resumo-indicadores{gap:8px}}
 @media(max-width:370px){.selagem-operacao-detalhes{grid-template-columns:1fr}.selagem-resumo-indicadores{grid-template-columns:1fr 1fr}}
 
+/* BUSCA DE COLABORADOR NO MONITORAMENTO DE SELAGEM */
+.selagem-busca{margin:12px 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.selagem-busca input{width:100%;max-width:460px;min-height:44px}
+.selagem-busca small{color:var(--muted);font-size:11px}
+
 /* TABELAS */
 .tabela-painel{margin-top:14px}
 .tabela-wrap{overflow:auto;max-height:480px;border:1px solid #29465f;border-radius:12px}
@@ -362,6 +367,12 @@ Escolha as datas e clique em “Aplicar período”.
     <button type="button" class="btn aba ativa" id="btnAtualizarSelagem">↻ Atualizar agora</button>
   </div>
   <div id="selagemMensagemErro" style="display:none"></div>
+  <div class="selagem-busca">
+    <input id="buscaColaboradorSelagem" type="search" autocomplete="off"
+      placeholder="Buscar colaborador pelo nome..."
+      aria-label="Buscar colaborador pelo nome">
+    <small id="selagemContagemResultados">Todos os colaboradores</small>
+  </div>
   <div id="selagemResumoOperadores" class="selagem-resumo" aria-live="polite">
     <div class="selagem-vazio">Consultando a aba Controle Selagem...</div>
   </div>
@@ -1828,16 +1839,28 @@ function formatarTempoSelagemSegundos(valor){
   return [horas,minutos,segundos].map(n=>String(n).padStart(2,'0')).join(':');
 }
 
-function renderMonitorSelagem(resposta){
-  const operadores=Array.isArray(resposta?.operadores)?resposta.operadores:[];
-  const data=resposta?.data||dataHojeLocal();
-  $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
-  ultimaAtualizacaoSelagemTexto='Última atualização: '+new Date().toLocaleTimeString('pt-BR',{hour12:false});
-  atualizarTextoContagemSelagem();
-  $('selagemMensagemErro').style.display='none';
-  $('selagemMensagemErro').textContent='';
+let operadoresSelagemAtuais=[];
 
-  $('selagemResumoOperadores').innerHTML=operadores.length?operadores.map(item=>{
+function normalizarBuscaColaborador(valor){
+  return String(valor||'')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .toLocaleLowerCase('pt-BR')
+    .trim();
+}
+
+function renderListaOperadoresSelagem(){
+  const termo=normalizarBuscaColaborador($('buscaColaboradorSelagem')?.value||'');
+  const filtrados=operadoresSelagemAtuais.filter(item=>
+    normalizarBuscaColaborador(item.nome).includes(termo)
+  );
+
+  $('selagemContagemResultados').textContent=
+    termo
+      ? filtrados.length+' de '+operadoresSelagemAtuais.length+' colaborador(es)'
+      : operadoresSelagemAtuais.length+' colaborador(es)';
+
+  $('selagemResumoOperadores').innerHTML=filtrados.length?filtrados.map(item=>{
     const op=item.operacaoAtual||null;
     const status=op?(String(op.status||'Sem status').trim()||'Sem status'):'SEM OPERAÇÃO HOJE';
     const finalizada=!!(op&&statusFinalizadoSelagem(status));
@@ -1865,8 +1888,24 @@ function renderMonitorSelagem(resposta){
         '</div>'+
       '</div>'+
     '</article>';
-  }).join(''):'<div class="selagem-vazio">Nenhum operador encontrado na aba Controle Selagem para hoje.</div>';
+  }).join('') : (
+    operadoresSelagemAtuais.length
+      ? '<div class="selagem-vazio">Nenhum colaborador corresponde à busca informada.</div>'
+      : '<div class="selagem-vazio">Nenhum operador encontrado na aba Controle Selagem para hoje.</div>'
+  );
 }
+
+function renderMonitorSelagem(resposta){
+  operadoresSelagemAtuais=Array.isArray(resposta?.operadores)?resposta.operadores:[];
+  const data=resposta?.data||dataHojeLocal();
+  $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
+  ultimaAtualizacaoSelagemTexto='Última atualização: '+new Date().toLocaleTimeString('pt-BR',{hour12:false});
+  atualizarTextoContagemSelagem();
+  $('selagemMensagemErro').style.display='none';
+  $('selagemMensagemErro').textContent='';
+  renderListaOperadoresSelagem();
+}
+
 async function atualizarMonitorSelagem(){
   if(!modoSelagem||consultaSelagemEmAndamento) return;
   if(document.visibilityState==='hidden') return;
@@ -2049,6 +2088,7 @@ $('aplicarPeriodo').addEventListener('click',()=>carregar(true));
 
 $('btnSubSelagem').addEventListener('click',selecionarSubSelagem);
 $('btnAtualizarSelagem').addEventListener('click',atualizarMonitorSelagem);
+$('buscaColaboradorSelagem').addEventListener('input',renderListaOperadoresSelagem);
 document.addEventListener('visibilitychange',()=>{
   if(modoSelagem&&document.visibilityState==='visible') atualizarMonitorSelagem();
 });
