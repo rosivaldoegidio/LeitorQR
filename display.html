@@ -1061,7 +1061,20 @@ function chamarApiRelatorioCostura(){
   const timer=setTimeout(()=>finalizar(new Error('Tempo esgotado ao consultar o desempenho da Costura.')),30000);
   window[cb]=dados=>finalizar(null,dados);
   script.onerror=()=>finalizar(new Error('Falha ao consultar a API de relatórios da Costura.'));
-  const qs=new URLSearchParams({callback:cb,t:String(Date.now()),setor:'costura'});
+  // A tela de desempenho segue a mesma data selecionada no painel de PRODUÇÃO da Costura.
+  // Não utiliza as datas independentes selecionadas no relatorio.html.
+  const seletorDataProducao=document.querySelector('#COSTURA .dataPainel');
+  const dataProducao=(seletorDataProducao&&seletorDataProducao.value)
+   ?seletorDataProducao.value:hoje;
+
+  // A API de relatórios aceita início/fim; ambos recebem o dia selecionado na produção.
+  const qs=new URLSearchParams({
+   callback:cb,
+   t:String(Date.now()),
+   setor:'costura',
+   inicio:dataProducao,
+   fim:dataProducao
+  });
   script.src=REPORT_API_URL+'?'+qs.toString();
   document.head.appendChild(script);
  });
@@ -1302,7 +1315,7 @@ if(modoTVValido){
 }
 
 /* CICLO AUTOMÁTICO DAS TVs
-   COSTURA: PRODUÇÃO 3 MIN | DESEMPENHO 2 MIN | GESTÃO À VISTA 1 MIN.
+   COSTURA: PRODUÇÃO 2 MIN | DESEMPENHO 2 MIN | GESTÃO À VISTA 1 MIN.
    DOBRA/PACOTE: SETOR 4 MIN | GESTÃO À VISTA 1 MIN (regra original). */
 if(modoTVValido){
  let fimDaApresentacao=0;
@@ -1331,7 +1344,7 @@ if(modoTVValido){
 
  if(modoTV==='costura'){
   const etapas=[
-   {view:'COSTURA',duracao:180000},
+   {view:'COSTURA',duracao:120000},
    {view:'DESEMPENHO_COSTURA',duracao:120000},
    {view:'GERAL',duracao:60000}
   ];
