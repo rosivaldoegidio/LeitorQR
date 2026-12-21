@@ -1552,8 +1552,8 @@ return h+':'+m+':'+s;
 }
 
 // Seleção independente por produto. Os totais gerais continuam vindo da API.
-// Para filtrar, a API deve retornar item.operadores com os mesmos indicadores
-// (operador, totalCaixas, totalSegundos, mediaSegundosPorCaixa, caixasPorHora).
+// A API retorna item.operadores; cada colaborador é identificado pela propriedade nome.
+// Cada operador contém totalCaixas, totalSegundos, mediaSegundosPorCaixa e caixasPorHora.
 const filtrosOperadoresSelagem=new Map();
 
 function renderTemposMediosSelagemEmbalagem(){
@@ -1567,10 +1567,10 @@ container.innerHTML='<section class="tempo-selagem-colaborador"><div class="temp
 produtos.map((item,indice)=>{
 const chave=String(item.produto||'Produto não identificado');
 const operadores=Array.isArray(item.operadores)?item.operadores:[];
-const nomes=operadores.map(o=>String(o.operador||'').trim()).filter(Boolean);
+const nomes=operadores.map(o=>String(o.nome||'').trim()).filter(Boolean);
 const selecionado=filtrosOperadoresSelagem.get(chave)||'';
 const valido=nomes.includes(selecionado)?selecionado:'';
-const dados=valido?operadores.find(o=>String(o.operador||'').trim()===valido):item;
+const dados=valido?operadores.find(o=>String(o.nome||'').trim()===valido):item;
 const totalCaixas=Number(dados.totalCaixas)||0;
 const totalSegundos=Number(dados.totalSegundos)||0;
 const mediaSegundos=Number(dados.mediaSegundosPorCaixa)||0;
