@@ -182,11 +182,6 @@ label{color:#b9cde0}
 @media(max-width:560px){.selagem-operacao-detalhes{grid-template-columns:1fr 1fr}.selagem-operador-nome{font-size:21px}.selagem-resumo-indicadores{gap:8px}}
 @media(max-width:370px){.selagem-operacao-detalhes{grid-template-columns:1fr}.selagem-resumo-indicadores{grid-template-columns:1fr 1fr}}
 
-/* BUSCA DE COLABORADOR NO MONITORAMENTO DE SELAGEM */
-.selagem-busca{margin:12px 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.selagem-busca input{width:100%;max-width:460px;min-height:44px}
-.selagem-busca small{color:var(--muted);font-size:11px}
-
 /* TABELAS */
 .tabela-painel{margin-top:14px}
 .tabela-wrap{overflow:auto;max-height:480px;border:1px solid #29465f;border-radius:12px}
@@ -367,12 +362,6 @@ Escolha as datas e clique em “Aplicar período”.
     <button type="button" class="btn aba ativa" id="btnAtualizarSelagem">↻ Atualizar agora</button>
   </div>
   <div id="selagemMensagemErro" style="display:none"></div>
-  <div class="selagem-busca">
-    <input id="buscaColaboradorSelagem" type="search" autocomplete="off"
-      placeholder="Buscar colaborador pelo nome..."
-      aria-label="Buscar colaborador pelo nome">
-    <small id="selagemContagemResultados">Todos os colaboradores</small>
-  </div>
   <div id="selagemResumoOperadores" class="selagem-resumo" aria-live="polite">
     <div class="selagem-vazio">Consultando a aba Controle Selagem...</div>
   </div>
@@ -1605,33 +1594,13 @@ $('status').textContent='No setor Embalagem, o horário inicial deve ser anterio
 }
 
 const normalizar=v=>
-String(v??'').trim().toLocaleUpperCase('pt-BR').replace(/\\s+/g,' ');
+String(v??'').trim().toLocaleUpperCase('pt-BR');
 
-// CLASSIFICAÇÃO ESTÉRIL / NÃO ESTÉRIL — APLICADA SOMENTE À EMBALAGEM.
-// Prefixos: qualquer produto iniciado por IN, CBN, AN, CP, BO, PR, TO,
-// FR, GO, MA, MN ou CA será classificado como NÃO ESTÉRIL.
-// Exceções: somente os códigos completos TL 700025-00, KC 488201-00
-// e KC 488200-00 também serão NÃO ESTÉREIS.
-// Todos os demais códigos serão classificados como ESTÉREIS.
-const PREFIXOS_NAO_ESTERIL = [
-  'IN','CBN','AN','CP','BO','PR','TO','FR','GO','MA','MN','CA'
-];
-
-// Remove espaços e separadores de formatação para comparar os códigos completos.
-const normalizarCodigoClassificacao = valor =>
-  normalizar(valor).replace(/[\\s._/-]/g, '');
-
-const CODIGOS_EXATOS_NAO_ESTERIL = new Set([
-  'TL70002500',
-  'KC48820100',
-  'KC48820000'
-]);
-
-const ehNaoEsteril = r => {
-  const codigo = normalizarCodigoClassificacao(r.produto);
-  if (!codigo) return false;
-  if (CODIGOS_EXATOS_NAO_ESTERIL.has(codigo)) return true;
-  return PREFIXOS_NAO_ESTERIL.some(prefixo => codigo.startsWith(prefixo));
+// O código de produto recebido em r.produto vem de CAPACIDADE PRODUÇÃO!AD.
+// AN* e IN* são Não Estéril; todos os demais códigos são Estéril.
+const ehNaoEsteril=r=>{
+const codigo=normalizar(r.produto);
+return codigo.startsWith('AN') || codigo.startsWith('IN');
 };
 const registrosE=registros.filter(r=>!ehNaoEsteril(r));
 const registrosNE=registros.filter(ehNaoEsteril);
@@ -1839,28 +1808,16 @@ function formatarTempoSelagemSegundos(valor){
   return [horas,minutos,segundos].map(n=>String(n).padStart(2,'0')).join(':');
 }
 
-let operadoresSelagemAtuais=[];
+function renderMonitorSelagem(resposta){
+  const operadores=Array.isArray(resposta?.operadores)?resposta.operadores:[];
+  const data=resposta?.data||dataHojeLocal();
+  $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
+  ultimaAtualizacaoSelagemTexto='Última atualização: '+new Date().toLocaleTimeString('pt-BR',{hour12:false});
+  atualizarTextoContagemSelagem();
+  $('selagemMensagemErro').style.display='none';
+  $('selagemMensagemErro').textContent='';
 
-function normalizarBuscaColaborador(valor){
-  return String(valor||'')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'')
-    .toLocaleLowerCase('pt-BR')
-    .trim();
-}
-
-function renderListaOperadoresSelagem(){
-  const termo=normalizarBuscaColaborador($('buscaColaboradorSelagem')?.value||'');
-  const filtrados=operadoresSelagemAtuais.filter(item=>
-    normalizarBuscaColaborador(item.nome).includes(termo)
-  );
-
-  $('selagemContagemResultados').textContent=
-    termo
-      ? filtrados.length+' de '+operadoresSelagemAtuais.length+' colaborador(es)'
-      : operadoresSelagemAtuais.length+' colaborador(es)';
-
-  $('selagemResumoOperadores').innerHTML=filtrados.length?filtrados.map(item=>{
+  $('selagemResumoOperadores').innerHTML=operadores.length?operadores.map(item=>{
     const op=item.operacaoAtual||null;
     const status=op?(String(op.status||'Sem status').trim()||'Sem status'):'SEM OPERAÇÃO HOJE';
     const finalizada=!!(op&&statusFinalizadoSelagem(status));
@@ -1888,24 +1845,8 @@ function renderListaOperadoresSelagem(){
         '</div>'+
       '</div>'+
     '</article>';
-  }).join('') : (
-    operadoresSelagemAtuais.length
-      ? '<div class="selagem-vazio">Nenhum colaborador corresponde à busca informada.</div>'
-      : '<div class="selagem-vazio">Nenhum operador encontrado na aba Controle Selagem para hoje.</div>'
-  );
+  }).join(''):'<div class="selagem-vazio">Nenhum operador encontrado na aba Controle Selagem para hoje.</div>';
 }
-
-function renderMonitorSelagem(resposta){
-  operadoresSelagemAtuais=Array.isArray(resposta?.operadores)?resposta.operadores:[];
-  const data=resposta?.data||dataHojeLocal();
-  $('selagemDataAtual').textContent='Data: '+dataPtBr(data);
-  ultimaAtualizacaoSelagemTexto='Última atualização: '+new Date().toLocaleTimeString('pt-BR',{hour12:false});
-  atualizarTextoContagemSelagem();
-  $('selagemMensagemErro').style.display='none';
-  $('selagemMensagemErro').textContent='';
-  renderListaOperadoresSelagem();
-}
-
 async function atualizarMonitorSelagem(){
   if(!modoSelagem||consultaSelagemEmAndamento) return;
   if(document.visibilityState==='hidden') return;
@@ -2088,7 +2029,6 @@ $('aplicarPeriodo').addEventListener('click',()=>carregar(true));
 
 $('btnSubSelagem').addEventListener('click',selecionarSubSelagem);
 $('btnAtualizarSelagem').addEventListener('click',atualizarMonitorSelagem);
-$('buscaColaboradorSelagem').addEventListener('input',renderListaOperadoresSelagem);
 document.addEventListener('visibilitychange',()=>{
   if(modoSelagem&&document.visibilityState==='visible') atualizarMonitorSelagem();
 });
