@@ -116,6 +116,8 @@ body.tv-mode .rotation-timer{display:flex}
 .rotation-timer-value{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;color:#35b9ed;min-width:48px;text-align:center}
 .rotation-timer.warning{border-color:#e2a52e99;background:#e2a52e18}
 .rotation-timer.warning .rotation-timer-value{color:#e2a52e}
+.rotation-pause-btn{padding:6px 10px;border:1px solid #35b9ed88;border-radius:20px;background:#102943;color:#dff6ff;font-size:10px;font-weight:850}
+.rotation-pause-btn:hover{background:#17608b}
 
 nav{
  display:flex;
@@ -612,6 +614,7 @@ body.tv-mode .metric .muted{font-size:13px;color:#d0dfeb}
   <div class="rotation-timer" id="cronometroCiclo" aria-live="off" title="Tempo restante da apresentação atual">
    <span aria-hidden="true">⏱</span><span class="rotation-timer-label">PRÓXIMA TELA EM</span>
    <span class="rotation-timer-value" id="tempoRestante">03:00</span>
+   <button class="rotation-pause-btn" id="btnPausarCronometro" type="button">Ⅱ Pausar</button>
   </div>
   <div class="unit-card"><small>UNIDADE</small><strong>BAHIA</strong></div>
   <button class="fullscreen-btn" id="btnTelaCheia" type="button">⛶ Tela cheia</button>
@@ -1499,13 +1502,18 @@ if(modoTVValido){
 
 /* CICLO AUTOMÁTICO DAS TVs
    COSTURA/DOBRA: PRODUÇÃO 2 MIN | DESEMPENHO 2 MIN | GESTÃO À VISTA 1 MIN.
-   PACOTE: SETOR 4 MIN | GESTÃO À VISTA 1 MIN (regra original). */
+   PACOTE: SETOR 4 MIN | GESTÃO À VISTA 1 MIN (regra original).
+   O botão Pausar/Retomar congela o tempo restante e a troca automática de tela. */
 if(modoTVValido){
  let fimDaApresentacao=0;
  const elementoCronometro=$('cronometroCiclo');
  const elementoTempo=$('tempoRestante');
+ const botaoPausa=$('btnPausarCronometro');
  let intervaloCronometro=null;
  let temporizadorEtapa=null;
+ let etapaPausada=false;
+ let tempoRestantePausado=0;
+ let aoFinalizarPausado=null;
 
  function atualizarCronometro(){
   const restante=Math.max(0,Math.ceil((fimDaApresentacao-Date.now())/1000));
@@ -1515,14 +1523,63 @@ if(modoTVValido){
   elementoCronometro.classList.toggle('warning',restante<=30);
  }
 
- function iniciarEtapa(view,duracao,aoFinalizar){
-  if(intervaloCronometro)clearInterval(intervaloCronometro);
-  if(temporizadorEtapa)clearTimeout(temporizadorEtapa);
-  abrir(view);
+ function limparRelogios(){
+  if(intervaloCronometro){clearInterval(intervaloCronometro);intervaloCronometro=null;}
+  if(temporizadorEtapa){clearTimeout(temporizadorEtapa);temporizadorEtapa=null;}
+ }
+
+ function programarFinalizacao(duracao,aoFinalizar){
   fimDaApresentacao=Date.now()+duracao;
+  aoFinalizarPausado=aoFinalizar;
   atualizarCronometro();
   intervaloCronometro=setInterval(atualizarCronometro,250);
-  temporizadorEtapa=setTimeout(aoFinalizar,duracao);
+  temporizadorEtapa=setTimeout(()=>{
+   limparRelogios();
+   if(!etapaPausada)aoFinalizar();
+  },duracao);
+ }
+
+ function pausarCronometro(){
+  if(etapaPausada)return;
+  tempoRestantePausado=Math.max(0,fimDaApresentacao-Date.now());
+  etapaPausada=true;
+  limparRelogios();
+  atualizarCronometroPausado();
+  botaoPausa.textContent='▶ Retomar';
+  botaoPausa.setAttribute('aria-label','Retomar cronômetro');
+  elementoCronometro.classList.add('paused');
+ }
+
+ function atualizarCronometroPausado(){
+  const restante=Math.max(0,Math.ceil(tempoRestantePausado/1000));
+  elementoTempo.textContent=String(Math.floor(restante/60)).padStart(2,'0')+':'+String(restante%60).padStart(2,'0');
+ }
+
+ function retomarCronometro(){
+  if(!etapaPausada)return;
+  etapaPausada=false;
+  elementoCronometro.classList.remove('paused');
+  botaoPausa.textContent='Ⅱ Pausar';
+  botaoPausa.setAttribute('aria-label','Pausar cronômetro');
+  const finalizar=aoFinalizarPausado;
+  programarFinalizacao(tempoRestantePausado,finalizar);
+  tempoRestantePausado=0;
+ }
+
+ botaoPausa.addEventListener('click',()=>{
+  if(etapaPausada)retomarCronometro();
+  else pausarCronometro();
+ });
+
+ function iniciarEtapa(view,duracao,aoFinalizar){
+  limparRelogios();
+  etapaPausada=false;
+  tempoRestantePausado=0;
+  elementoCronometro.classList.remove('paused');
+  botaoPausa.textContent='Ⅱ Pausar';
+  botaoPausa.setAttribute('aria-label','Pausar cronômetro');
+  abrir(view);
+  programarFinalizacao(duracao,aoFinalizar);
  }
 
  if(modoTV==='costura'||modoTV==='dobra'){
@@ -1546,15 +1603,10 @@ if(modoTVValido){
   function alternarSetorGeral(){
    const duracao=exibindoGeral?60000:240000;
    const view=exibindoGeral?'GERAL':telaTV;
-   if(intervaloCronometro)clearInterval(intervaloCronometro);
-   abrir(view);
-   fimDaApresentacao=Date.now()+duracao;
-   atualizarCronometro();
-   intervaloCronometro=setInterval(atualizarCronometro,250);
-   temporizadorEtapa=setTimeout(()=>{
+   iniciarEtapa(view,duracao,()=>{
     exibindoGeral=!exibindoGeral;
     alternarSetorGeral();
-   },duracao);
+   });
   }
   alternarSetorGeral();
  }
