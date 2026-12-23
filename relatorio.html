@@ -289,6 +289,16 @@ tbody tr:hover{background:#ffffff08}
 .tempo-selagem-filtro{display:flex;flex-direction:column;gap:5px;margin-top:10px;font-size:10px;font-weight:850;letter-spacing:.05em}
 .tempo-selagem-filtro select{width:100%;padding:8px;font-size:12px}
 .tempo-selagem-aviso{color:var(--muted);font-size:10px;margin-top:5px}
+
+/* ACESSO RESTRITO À ABA SELAGEM */
+.selagem-login-overlay{position:fixed;inset:0;z-index:99999;background:rgba(2,10,20,.88);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(5px)}
+.selagem-login-card{width:min(100%,420px);background:#102b45;border:1px solid #41627d;border-radius:18px;padding:25px;box-shadow:0 20px 70px #0009;color:#f4f8fc}
+.selagem-login-card h2{margin:0 0 7px;font-size:22px}.selagem-login-card p{margin:0 0 18px;color:#b9cbd9;font-size:13px;line-height:1.5}
+.selagem-login-card label{display:block;margin:13px 0 6px;font-size:12px;font-weight:850;color:#c5d6e4}
+.selagem-login-card input{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #55728a;border-radius:9px;background:#071b2d;color:#fff;font:inherit;min-height:44px}
+.selagem-login-acoes{display:flex;gap:9px;margin-top:18px}.selagem-login-acoes button{flex:1;min-height:44px}
+#selagemLoginErro{display:none;margin-top:12px;padding:10px;border-radius:9px;background:#7c2d2d55;border:1px solid #f08080;color:#ffd0d0;font-size:12px;line-height:1.45}
+#selagemLoginAviso{display:none;margin-top:12px;padding:10px;border-radius:9px;background:#8b641f44;border:1px solid #e7b64e;color:#ffe5a6;font-size:12px;line-height:1.45}
 </style>
 </head>
 
@@ -311,6 +321,25 @@ tbody tr:hover{background:#ffffff08}
     </div>
   </div>
 </header>
+
+<div class="selagem-login-overlay" id="selagemLoginOverlay" role="dialog" aria-modal="true" aria-labelledby="selagemLoginTitulo">
+  <div class="selagem-login-card">
+    <h2 id="selagemLoginTitulo">🔒 Acesso restrito — Selagem</h2>
+    <p>Informe seu nome e a senha compartilhada para acessar o monitoramento da Selagem. A autorização vale até as 17h do dia útil atual neste dispositivo.</p>
+    <form id="formLoginSelagem" autocomplete="on">
+      <label for="selagemLoginNome">SEU NOME</label>
+      <input id="selagemLoginNome" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Digite seu nome" required>
+      <label for="selagemLoginSenha">SENHA DE ACESSO</label>
+      <input id="selagemLoginSenha" name="password" type="password" autocomplete="current-password" placeholder="Digite a senha" required>
+      <div id="selagemLoginErro" role="alert"></div>
+      <div id="selagemLoginAviso" role="status"></div>
+      <div class="selagem-login-acoes">
+        <button type="button" class="btn" id="btnCancelarLoginSelagem">Cancelar</button>
+        <button type="submit" class="btn aba ativa" id="btnEntrarSelagem">Entrar</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <main>
 
@@ -575,6 +604,10 @@ let estadoCicloSelagem=null;
 let segundosBaseCicloSelagem=0;
 let instanteBaseCicloSelagem=0;
 let consultaCicloSelagemEmAndamento=false;
+let loginSelagemEmAndamento=false;
+let aberturaSelagemPendente=false;
+const CHAVE_SESSAO_SELAGEM_LOCAL='piong_selagem_sessao_v1';
+const CHAVE_DISPOSITIVO_SELAGEM_LOCAL='piong_selagem_dispositivo_v1';
 const INTERVALO_ATUALIZACAO_SELAGEM_MS=15000;
 const INTERVALO_ATUALIZACAO_SELAGEM_SEGUNDOS=15;
 
@@ -650,6 +683,103 @@ document.body.appendChild(s);
 }
 
 /* =====================================================
+CONTROLE DE ACESSO À ABA SELAGEM — AUTENTICAÇÃO E SESSÃO
+*/
+function obterIdentificadorDispositivoSelagem(){
+  let id=localStorage.getItem(CHAVE_DISPOSITIVO_SELAGEM_LOCAL);
+  if(!id){
+    id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('disp-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+    localStorage.setItem(CHAVE_DISPOSITIVO_SELAGEM_LOCAL,id);
+  }
+  return id;
+}
+
+function obterSessaoLocalSelagem(){
+  try{return JSON.parse(localStorage.getItem(CHAVE_SESSAO_SELAGEM_LOCAL)||'null');}
+  catch(e){return null;}
+}
+
+function limparSessaoLocalSelagem(){
+  localStorage.removeItem(CHAVE_SESSAO_SELAGEM_LOCAL);
+}
+
+async function gerarHashSenhaSelagem(senha){
+  if(!window.crypto||!crypto.subtle) throw new Error('Seu navegador não permite autenticação segura. Abra a página pelo endereço HTTPS.');
+  const bytes=new TextEncoder().encode(String(senha||''));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function chamarApiAcessoSelagem(acao,extra={}){
+  return new Promise((resolve,reject)=>{
+    const cb='acesso_selagem_cb_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+    const s=document.createElement('script');let done=false;
+    const finalizar=(err,d)=>{if(done)return;done=true;clearTimeout(timer);delete window[cb];s.remove();err?reject(err):resolve(d);};
+    const timer=setTimeout(()=>finalizar(new Error('Tempo esgotado ao validar o acesso à Selagem.')),20000);
+    window[cb]=d=>finalizar(null,d);
+    s.onerror=()=>finalizar(new Error('Falha de conexão ao validar o acesso à Selagem.'));
+    const qs=new URLSearchParams(Object.assign({callback:cb,acao:acao,setor:'embalagem',deviceId:obterIdentificadorDispositivoSelagem(),t:String(Date.now())},extra));
+    s.src=REPORT_API_URL+'?'+qs.toString();document.body.appendChild(s);
+  });
+}
+
+function mostrarLoginSelagem(){
+  $('selagemLoginErro').style.display='none';$('selagemLoginAviso').style.display='none';
+  $('selagemLoginOverlay').style.display='flex';
+  setTimeout(()=>$('selagemLoginNome').focus(),50);
+}
+
+function fecharLoginSelagem(){
+  $('selagemLoginOverlay').style.display='none';
+  aberturaSelagemPendente=false;
+}
+
+async function verificarSessaoLocalSelagem(){
+  const sessao=obterSessaoLocalSelagem();
+  if(!sessao||!sessao.token||Number(sessao.expiraEm)<=Date.now()){limparSessaoLocalSelagem();return false;}
+  try{
+    const r=await chamarApiAcessoSelagem('validarSessaoSelagem',{token:sessao.token});
+    if(r&&r.ok){return true;}
+  }catch(e){}
+  limparSessaoLocalSelagem();return false;
+}
+
+async function entrarNaSelagem(nome,senha){
+  if(loginSelagemEmAndamento)return;
+  loginSelagemEmAndamento=true;
+  const botao=$('btnEntrarSelagem');botao.disabled=true;botao.textContent='Validando...';
+  $('selagemLoginErro').style.display='none';$('selagemLoginAviso').style.display='none';
+  try{
+    const senhaHash=await gerarHashSenhaSelagem(senha);
+    const resposta=await chamarApiAcessoSelagem('autenticarSelagem',{nome:String(nome||'').trim(),senhaHash:senhaHash});
+    if(!resposta||!resposta.ok)throw new Error(resposta?.mensagem||'Não foi possível autorizar o acesso.');
+    localStorage.setItem(CHAVE_SESSAO_SELAGEM_LOCAL,JSON.stringify({token:resposta.token,nome:resposta.nome,expiraEm:Number(resposta.expiraEm),data:resposta.data}));
+    $('selagemLoginSenha').value='';
+    if(Array.isArray(resposta.alertas)&&resposta.alertas.length){
+      $('selagemLoginAviso').textContent='Acesso autorizado. Atenção: '+resposta.alertas.join('; ').replace(/_/g,' ').toLowerCase()+'. O registro foi incluído no histórico para conferência.';
+      $('selagemLoginAviso').style.display='block';
+      setTimeout(()=>{if(obterSessaoLocalSelagem()?.token===resposta.token){fecharLoginSelagem();abrirPainelSelagemAutorizado();}},1800);
+    }else{
+      fecharLoginSelagem();abrirPainelSelagemAutorizado();
+    }
+  }catch(e){
+    $('selagemLoginErro').textContent=e.message||'Falha ao autenticar.';
+    $('selagemLoginErro').style.display='block';
+  }finally{
+    loginSelagemEmAndamento=false;botao.disabled=false;botao.textContent='Entrar';
+  }
+}
+
+function encerrarAcessoSelagemExpirado(mensagem){
+  if(!modoSelagem)return;
+  pararAtualizacaoAutomaticaSelagem();modoSelagem=false;limparSessaoLocalSelagem();
+  $('painelMonitorSelagem').style.display='none';$('btnSubSelagem').classList.remove('ativa');
+  mostrarLoginSelagem();
+  $('selagemLoginErro').textContent=mensagem||'A autorização terminou às 17h. Faça um novo acesso no próximo dia útil.';
+  $('selagemLoginErro').style.display='block';
+}
+
+/* =====================================================
 CONSULTA DO MONITORAMENTO DE SELAGEM - SOMENTE EMBALAGEM
 */
 function consultarSelagemNaApi(data){
@@ -673,6 +803,8 @@ function consultarSelagemNaApi(data){
       acao:'consultarSelagem',
       setor:'embalagem',
       data:data,
+      token:(obterSessaoLocalSelagem()||{}).token||'',
+      deviceId:obterIdentificadorDispositivoSelagem(),
       t:String(Date.now())
     });
     s.src=REPORT_API_URL+'?'+qs.toString();
@@ -714,6 +846,8 @@ function chamarApiCicloSelagem(operacao){
       acao:'cicloSelagem',
       setor:'embalagem',
       operacao:String(operacao||'consultar'),
+      token:(obterSessaoLocalSelagem()||{}).token||'',
+      deviceId:obterIdentificadorDispositivoSelagem(),
       t:String(Date.now())
     });
     s.src=REPORT_API_URL+'?'+qs.toString();
@@ -2111,6 +2245,10 @@ async function atualizarMonitorSelagem(){
     if(modoSelagem) renderMonitorSelagem(resposta);
     if(modoSelagem) await atualizarCicloSelagem();
   }catch(e){
+    if(modoSelagem && /autorização.*expirou|sessão.*expirou|jornada de trabalho/i.test(e.message||'')){
+      encerrarAcessoSelagemExpirado(e.message);
+      return;
+    }
     if(modoSelagem){
       $('selagemMensagemErro').style.display='block';
       $('selagemMensagemErro').className='selagem-erro';
@@ -2140,6 +2278,11 @@ function iniciarAtualizacaoAutomaticaSelagem(){
   atualizarTextoContagemSelagem();
   timerAtualizacaoSelagem=setInterval(()=>{
     if(!modoSelagem||document.visibilityState==='hidden') return;
+    const sessao=obterSessaoLocalSelagem();
+    if(!sessao||Number(sessao.expiraEm)<=Date.now()){
+      encerrarAcessoSelagemExpirado('A autorização terminou às 17h. Faça um novo acesso no próximo dia útil.');
+      return;
+    }
     atualizarRelogioCicloSelagem();
     if(consultaSelagemEmAndamento) return;
     segundosParaAtualizarSelagem--;
@@ -2164,8 +2307,16 @@ function pararAtualizacaoAutomaticaSelagem(){
   }
 }
 
-function selecionarSubSelagem(){
+async function selecionarSubSelagem(){
   if(setorAtual!=='embalagem') return;
+  aberturaSelagemPendente=true;
+  const autorizado=await verificarSessaoLocalSelagem();
+  if(!autorizado){mostrarLoginSelagem();return;}
+  abrirPainelSelagemAutorizado();
+}
+
+function abrirPainelSelagemAutorizado(){
+  if(setorAtual!=='embalagem')return;
   modoSelagem=true;
   $('btnSubSelagem').classList.add('ativa');
   $('painelFiltrosRelatorio').style.display='none';
@@ -2283,6 +2434,14 @@ $('recarregar').addEventListener('click',()=>modoSelagem?atualizarMonitorSelagem
 $('aplicarPeriodo').addEventListener('click',()=>carregar(true));
 
 $('btnSubSelagem').addEventListener('click',selecionarSubSelagem);
+$('formLoginSelagem').addEventListener('submit',e=>{
+  e.preventDefault();
+  entrarNaSelagem($('selagemLoginNome').value,$('selagemLoginSenha').value);
+});
+$('btnCancelarLoginSelagem').addEventListener('click',()=>{
+  fecharLoginSelagem();
+  if(!modoSelagem){$('painelMonitorSelagem').style.display='none';$('btnSubSelagem').classList.remove('ativa');}
+});
 $('btnAtualizarSelagem').addEventListener('click',atualizarMonitorSelagem);
 $('btnCicloSelagemIniciar').addEventListener('click',()=>executarAcaoCicloSelagem('iniciar'));
 $('btnCicloSelagemPausar').addEventListener('click',()=>executarAcaoCicloSelagem('pausar'));
