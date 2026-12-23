@@ -187,6 +187,29 @@ label{color:#b9cde0}
 .selagem-busca input{width:100%;max-width:460px;min-height:44px}
 .selagem-busca small{color:var(--muted);font-size:11px}
 
+/* CRONÔMETRO DE CICLOS ESTÉREIS — EXCLUSIVO DA ABA SELAGEM */
+.selagem-ciclo-painel{border:1px solid #3a6680;border-radius:16px;padding:17px;margin:4px 0 18px;background:linear-gradient(145deg,#12334d,#0a2035);box-shadow:0 10px 28px #0003}
+.selagem-ciclo-cabecalho{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.selagem-ciclo-cabecalho h3{margin:0;color:#fff;font-size:17px;font-weight:950}
+.selagem-ciclo-cabecalho p{margin:5px 0 0;color:#a9bfd2;font-size:11px;line-height:1.45}
+.selagem-ciclo-status{border:1px solid #8299ad88;background:#647b9022;color:#d7e6f4;border-radius:20px;padding:7px 12px;font-size:10px;font-weight:950;letter-spacing:.08em}
+.selagem-ciclo-status.executando{border-color:#36d995aa;background:#22b87920;color:#9affc9}
+.selagem-ciclo-status.pausado{border-color:#ffc857aa;background:#e2a52e20;color:#ffe19a}
+.selagem-ciclo-status.finalizado{border-color:#35b9edaa;background:#35b9ed20;color:#bcecff}
+.selagem-ciclo-indicadores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.selagem-ciclo-indicador{border:1px solid #34536d;background:#091d30;border-radius:12px;padding:13px;min-width:0}
+.selagem-ciclo-indicador strong{display:block;color:#fff;font-size:clamp(22px,2.6vw,34px);font-weight:950;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.selagem-ciclo-indicador span{display:block;color:#a9bfd2;font-size:9px;font-weight:900;letter-spacing:.07em;margin-top:7px;line-height:1.3}
+.selagem-ciclo-indicador.destaque strong{color:#8cf0bd}
+.selagem-ciclo-progresso{height:12px;border-radius:20px;background:#29445d;overflow:hidden;margin:13px 0 5px;border:1px solid #45617a}
+.selagem-ciclo-progresso span{display:block;height:100%;width:0;background:linear-gradient(90deg,#22b879,#35b9ed);border-radius:20px;transition:width .25s ease}
+.selagem-ciclo-legenda{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#b9cde0;font-size:10px;font-weight:800}
+.selagem-ciclo-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.selagem-ciclo-acoes .btn{min-width:112px}
+.selagem-ciclo-observacao{margin-top:10px;color:#8fa9be;font-size:10px;line-height:1.45}
+@media(max-width:720px){.selagem-ciclo-indicadores{grid-template-columns:repeat(2,minmax(0,1fr))}.selagem-ciclo-painel{padding:13px}}
+@media(max-width:390px){.selagem-ciclo-indicadores{gap:7px}.selagem-ciclo-indicador{padding:10px}.selagem-ciclo-indicador strong{font-size:22px}.selagem-ciclo-acoes .btn{flex:1 1 calc(50% - 8px)}}
+
 /* TABELAS */
 .tabela-painel{margin-top:14px}
 .tabela-wrap{overflow:auto;max-height:480px;border:1px solid #29465f;border-radius:12px}
@@ -370,6 +393,31 @@ Escolha as datas e clique em “Aplicar período”.
     </div>
     <button type="button" class="btn aba ativa" id="btnAtualizarSelagem">↻ Atualizar agora</button>
   </div>
+  <div class="selagem-ciclo-painel" id="painelCicloSelagem">
+    <div class="selagem-ciclo-cabecalho">
+      <div>
+        <h3>⏱️ Cronômetro de ciclos — caixas estéreis</h3>
+        <p>Contagem compartilhada do setor Embalagem. Cada 144 caixas estéreis registradas completam 1 ciclo; produtos não estéreis ficam fora da contagem.</p>
+      </div>
+      <span class="selagem-ciclo-status" id="cicloSelagemStatus">AGUARDANDO</span>
+    </div>
+    <div class="selagem-ciclo-indicadores">
+      <div class="selagem-ciclo-indicador destaque"><strong id="cicloSelagemCiclos">0</strong><span>CICLOS CONCLUÍDOS</span></div>
+      <div class="selagem-ciclo-indicador"><strong id="cicloSelagemCaixas">0</strong><span>CAIXAS ESTÉREIS CONTABILIZADAS</span></div>
+      <div class="selagem-ciclo-indicador"><strong id="cicloSelagemProgressoTexto">0 / 144</strong><span>PROGRESSO DO PRÓXIMO CICLO</span></div>
+      <div class="selagem-ciclo-indicador"><strong id="cicloSelagemTempo">00:00:00</strong><span>TEMPO DECORRIDO</span></div>
+    </div>
+    <div class="selagem-ciclo-progresso" role="progressbar" aria-label="Progresso do próximo ciclo" aria-valuemin="0" aria-valuemax="144" aria-valuenow="0" id="cicloSelagemBarra"><span id="cicloSelagemBarraPreenchida"></span></div>
+    <div class="selagem-ciclo-legenda"><span id="cicloSelagemFaltam">Faltam 144 caixas para o próximo ciclo</span><span>Meta fixa: 144 caixas por ciclo</span></div>
+    <div class="selagem-ciclo-acoes">
+      <button type="button" class="btn aba ativa" id="btnCicloSelagemIniciar">▶ Iniciar</button>
+      <button type="button" class="btn" id="btnCicloSelagemPausar">Ⅱ Pausar</button>
+      <button type="button" class="btn" id="btnCicloSelagemRetomar">▶ Retomar</button>
+      <button type="button" class="btn" id="btnCicloSelagemFinalizar">■ Finalizar</button>
+      <button type="button" class="btn" id="btnCicloSelagemReiniciar">↺ Reiniciar do zero</button>
+    </div>
+    <div class="selagem-ciclo-observacao" id="cicloSelagemMensagem">O cronômetro e a contagem são os mesmos em todos os dispositivos que acessam esta aba Selagem.</div>
+  </div>
   <div id="selagemMensagemErro" style="display:none"></div>
   <div class="selagem-busca">
     <input id="buscaColaboradorSelagem" type="search" autocomplete="off"
@@ -523,6 +571,10 @@ let timerContagemSelagem=null;
 let consultaSelagemEmAndamento=false;
 let segundosParaAtualizarSelagem=15;
 let ultimaAtualizacaoSelagemTexto="";
+let estadoCicloSelagem=null;
+let segundosBaseCicloSelagem=0;
+let instanteBaseCicloSelagem=0;
+let consultaCicloSelagemEmAndamento=false;
 const INTERVALO_ATUALIZACAO_SELAGEM_MS=15000;
 const INTERVALO_ATUALIZACAO_SELAGEM_SEGUNDOS=15;
 
@@ -636,6 +688,116 @@ function dataHojeLocal(){
 function dataPtBr(iso){
   const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m?m[3]+'/'+m[2]+'/'+m[1]:String(iso||'—');
+}
+
+/* =====================================================
+CONTROLE DO CRONÔMETRO COMPARTILHADO DE CICLOS ESTÉREIS
+*/
+function chamarApiCicloSelagem(operacao){
+  return new Promise((resolve,reject)=>{
+    const cb='ciclo_selagem_cb_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+    const s=document.createElement('script');
+    let done=false;
+    const finalizar=(err,d)=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      delete window[cb];
+      s.remove();
+      err?reject(err):resolve(d);
+    };
+    const timer=setTimeout(()=>finalizar(new Error('Tempo esgotado ao atualizar o cronômetro de ciclos.')),20000);
+    window[cb]=d=>finalizar(null,d);
+    s.onerror=()=>finalizar(new Error('Falha de conexão ao atualizar o cronômetro de ciclos.'));
+    const qs=new URLSearchParams({
+      callback:cb,
+      acao:'cicloSelagem',
+      setor:'embalagem',
+      operacao:String(operacao||'consultar'),
+      t:String(Date.now())
+    });
+    s.src=REPORT_API_URL+'?'+qs.toString();
+    document.body.appendChild(s);
+  });
+}
+
+function formatarTempoCicloSelagem(segundos){
+  const total=Math.max(0,Math.floor(Number(segundos)||0));
+  const h=Math.floor(total/3600);
+  const m=Math.floor((total%3600)/60);
+  const s=total%60;
+  return [h,m,s].map(n=>String(n).padStart(2,'0')).join(':');
+}
+
+function renderCicloSelagem(estado){
+  estadoCicloSelagem=estado||{};
+  segundosBaseCicloSelagem=Math.max(0,Number(estadoCicloSelagem.tempoDecorridoSegundos)||0);
+  instanteBaseCicloSelagem=Date.now();
+  const status=String(estadoCicloSelagem.status||'parado');
+  const caixas=Math.max(0,Number(estadoCicloSelagem.caixasEsteris)||0);
+  const ciclos=Math.max(0,Number(estadoCicloSelagem.ciclosConcluidos)||0);
+  const progresso=Math.max(0,Math.min(144,Number(estadoCicloSelagem.caixasNoProximoCiclo)||0));
+  const faltam=144-progresso;
+  $('cicloSelagemCiclos').textContent=fmtN(ciclos);
+  $('cicloSelagemCaixas').textContent=fmtN(caixas);
+  $('cicloSelagemProgressoTexto').textContent=fmtN(progresso)+' / 144';
+  $('cicloSelagemFaltam').textContent=faltam===144?'Faltam 144 caixas para o próximo ciclo':'Faltam '+fmtN(faltam)+' caixas para o próximo ciclo';
+  $('cicloSelagemBarraPreenchida').style.width=(progresso/144*100)+'%';
+  $('cicloSelagemBarra').setAttribute('aria-valuenow',String(progresso));
+  const nomes={parado:'AGUARDANDO',executando:'EM ANDAMENTO',pausado:'PAUSADO',finalizado:'FINALIZADO'};
+  const selo=$('cicloSelagemStatus');
+  selo.textContent=nomes[status]||'AGUARDANDO';
+  selo.className='selagem-ciclo-status'+(status==='executando'?' executando':status==='pausado'?' pausado':status==='finalizado'?' finalizado':'');
+  $('btnCicloSelagemIniciar').disabled=!(status==='parado'||status==='finalizado');
+  $('btnCicloSelagemPausar').disabled=status!=='executando';
+  $('btnCicloSelagemRetomar').disabled=status!=='pausado';
+  $('btnCicloSelagemFinalizar').disabled=!(status==='executando'||status==='pausado');
+  $('btnCicloSelagemReiniciar').disabled=status==='parado'&&caixas===0&&segundosBaseCicloSelagem===0;
+  atualizarRelogioCicloSelagem();
+}
+
+function atualizarRelogioCicloSelagem(){
+  if(!estadoCicloSelagem) return;
+  const status=String(estadoCicloSelagem.status||'parado');
+  let segundos=segundosBaseCicloSelagem;
+  if(status==='executando') segundos+=(Date.now()-instanteBaseCicloSelagem)/1000;
+  $('cicloSelagemTempo').textContent=formatarTempoCicloSelagem(segundos);
+}
+
+async function atualizarCicloSelagem(){
+  if(consultaCicloSelagemEmAndamento) return;
+  consultaCicloSelagemEmAndamento=true;
+  try{
+    const resposta=await chamarApiCicloSelagem('consultar');
+    if(!resposta||!resposta.ok) throw new Error(resposta?.mensagem||'A API não retornou o estado do cronômetro.');
+    if(modoSelagem) renderCicloSelagem(resposta);
+    $('cicloSelagemMensagem').textContent='Estado sincronizado com o setor Embalagem. A contagem considera somente caixas estéreis registradas enquanto o cronômetro está em execução.';
+  }catch(e){
+    $('cicloSelagemMensagem').textContent='Não foi possível sincronizar o cronômetro: '+e.message;
+  }finally{
+    consultaCicloSelagemEmAndamento=false;
+  }
+}
+
+async function executarAcaoCicloSelagem(operacao){
+  if(consultaCicloSelagemEmAndamento) return;
+  if(operacao==='reiniciar'&&!confirm('Reiniciar o cronômetro e zerar a contagem de ciclos?')) return;
+  consultaCicloSelagemEmAndamento=true;
+  const botoes=['btnCicloSelagemIniciar','btnCicloSelagemPausar','btnCicloSelagemRetomar','btnCicloSelagemFinalizar','btnCicloSelagemReiniciar'];
+  botoes.forEach(id=>$(id).disabled=true);
+  $('cicloSelagemMensagem').textContent='Salvando alteração do cronômetro compartilhado...';
+  try{
+    const resposta=await chamarApiCicloSelagem(operacao);
+    if(!resposta||!resposta.ok) throw new Error(resposta?.mensagem||'Não foi possível atualizar o cronômetro.');
+    renderCicloSelagem(resposta);
+    $('cicloSelagemMensagem').textContent='Alteração salva. Todos os dispositivos verão o mesmo cronômetro e a mesma contagem.';
+  }catch(e){
+    $('cicloSelagemMensagem').textContent='Erro: '+e.message;
+    await atualizarCicloSelagem();
+  }finally{
+    consultaCicloSelagemEmAndamento=false;
+    if(estadoCicloSelagem) renderCicloSelagem(estadoCicloSelagem);
+  }
 }
 
 /* =====================================================
@@ -1947,6 +2109,7 @@ async function atualizarMonitorSelagem(){
     const resposta=await consultarSelagemNaApi(dataHojeLocal());
     if(!resposta||!resposta.ok) throw new Error(resposta?.mensagem||'A API não retornou os dados de Selagem.');
     if(modoSelagem) renderMonitorSelagem(resposta);
+    if(modoSelagem) await atualizarCicloSelagem();
   }catch(e){
     if(modoSelagem){
       $('selagemMensagemErro').style.display='block';
@@ -1977,6 +2140,7 @@ function iniciarAtualizacaoAutomaticaSelagem(){
   atualizarTextoContagemSelagem();
   timerAtualizacaoSelagem=setInterval(()=>{
     if(!modoSelagem||document.visibilityState==='hidden') return;
+    atualizarRelogioCicloSelagem();
     if(consultaSelagemEmAndamento) return;
     segundosParaAtualizarSelagem--;
     if(segundosParaAtualizarSelagem<=0){
@@ -2011,6 +2175,7 @@ function selecionarSubSelagem(){
   $('painelTabela').style.display='none';
   $('painelMonitorSelagem').style.display='block';
   atualizarMonitorSelagem();
+  atualizarCicloSelagem();
   iniciarAtualizacaoAutomaticaSelagem();
 }
 
@@ -2119,6 +2284,11 @@ $('aplicarPeriodo').addEventListener('click',()=>carregar(true));
 
 $('btnSubSelagem').addEventListener('click',selecionarSubSelagem);
 $('btnAtualizarSelagem').addEventListener('click',atualizarMonitorSelagem);
+$('btnCicloSelagemIniciar').addEventListener('click',()=>executarAcaoCicloSelagem('iniciar'));
+$('btnCicloSelagemPausar').addEventListener('click',()=>executarAcaoCicloSelagem('pausar'));
+$('btnCicloSelagemRetomar').addEventListener('click',()=>executarAcaoCicloSelagem('retomar'));
+$('btnCicloSelagemFinalizar').addEventListener('click',()=>executarAcaoCicloSelagem('finalizar'));
+$('btnCicloSelagemReiniciar').addEventListener('click',()=>executarAcaoCicloSelagem('reiniciar'));
 $('buscaColaboradorSelagem').addEventListener('input',renderListaOperadoresSelagem);
 document.addEventListener('visibilitychange',()=>{
   if(modoSelagem&&document.visibilityState==='visible') atualizarMonitorSelagem();
