@@ -201,16 +201,17 @@ label{color:#b9cde0}
 .selagem-ciclo-indicador strong{display:block;color:#fff;font-size:clamp(22px,2.6vw,34px);font-weight:950;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .selagem-ciclo-indicador span{display:block;color:#a9bfd2;font-size:9px;font-weight:900;letter-spacing:.07em;margin-top:7px;line-height:1.3}
 .selagem-ciclo-indicador.destaque strong{color:#8cf0bd}
-/* TEMPO DECORRIDO — dias em destaque e unidades separadas para leitura rápida. */
-#cicloSelagemTempo{display:flex;flex-direction:column;gap:8px;white-space:normal;letter-spacing:normal}
-#cicloSelagemTempo .tempo-dias{display:flex;align-items:baseline;gap:8px;color:#8cf0bd;font-size:clamp(25px,3vw,38px);font-weight:950;line-height:1.05}
-#cicloSelagemTempo .tempo-dias small{font-size:11px;color:#a9bfd2;font-weight:900;letter-spacing:.08em}
-#cicloSelagemTempo .tempo-menores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-#cicloSelagemTempo .tempo-unidade{display:flex;flex-direction:column;gap:3px;min-width:0}
-#cicloSelagemTempo .tempo-unidade b{font-size:clamp(19px,2.2vw,27px);color:#fff;font-weight:950;line-height:1.05;font-variant-numeric:tabular-nums}
-#cicloSelagemTempo .tempo-unidade small{font-size:9px;color:#a9bfd2;font-weight:900;letter-spacing:.06em}
-#cicloSelagemTempo .tempo-dias-numero,#cicloSelagemTempo .tempo-unidade b{font-variant-numeric:tabular-nums}
-
+/* Tempo decorrido: dias em destaque para leitura rápida à distância. */
+.selagem-ciclo-indicador.tempo-decorrido{background:linear-gradient(145deg,#0b2940,#071a2b);border-color:#3b7892;display:flex;flex-direction:column;justify-content:center;min-height:128px}
+.tempo-decorrido-grade{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,.8fr));align-items:center;gap:7px;margin-top:2px}
+.tempo-decorrido-dias{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding-right:8px;border-right:1px solid #3a6078}
+.tempo-decorrido-dias strong{font-size:clamp(38px,4vw,54px);line-height:.98;color:#8cf0bd;font-weight:1000;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.tempo-decorrido-dias span{font-size:10px;color:#a9bfd2;font-weight:1000;letter-spacing:.12em;margin-top:5px}
+.tempo-decorrido-unidade{display:flex;flex-direction:column;align-items:center;min-width:0}
+.tempo-decorrido-unidade strong{font-size:clamp(20px,2vw,27px);line-height:1.05;color:#fff;font-weight:950;font-variant-numeric:tabular-nums}
+.tempo-decorrido-unidade span{font-size:8px;color:#a9bfd2;font-weight:900;letter-spacing:.07em;margin-top:5px}
+.selagem-ciclo-indicador.tempo-decorrido>span{margin-top:8px}
+@media(max-width:390px){.tempo-decorrido-grade{gap:4px}.tempo-decorrido-dias strong{font-size:34px}.tempo-decorrido-unidade strong{font-size:18px}.tempo-decorrido-dias span{font-size:9px}}
 .selagem-ciclo-progresso{height:12px;border-radius:20px;background:#29445d;overflow:hidden;margin:13px 0 5px;border:1px solid #45617a}
 .selagem-ciclo-progresso span{display:block;height:100%;width:0;background:linear-gradient(90deg,#22b879,#35b9ed);border-radius:20px;transition:width .25s ease}
 .selagem-ciclo-legenda{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#b9cde0;font-size:10px;font-weight:800}
@@ -218,7 +219,7 @@ label{color:#b9cde0}
 .selagem-ciclo-acoes .btn{min-width:112px}
 .selagem-ciclo-observacao{margin-top:10px;color:#8fa9be;font-size:10px;line-height:1.45}
 @media(max-width:720px){.selagem-ciclo-indicadores{grid-template-columns:repeat(2,minmax(0,1fr))}.selagem-ciclo-painel{padding:13px}}
-@media(max-width:390px){.selagem-ciclo-indicadores{gap:7px}.selagem-ciclo-indicador{padding:10px}.selagem-ciclo-indicador strong{font-size:22px}#cicloSelagemTempo{font-size:clamp(15px,4.5vw,19px)}.selagem-ciclo-acoes .btn{flex:1 1 calc(50% - 8px)}}
+@media(max-width:390px){.selagem-ciclo-indicadores{gap:7px}.selagem-ciclo-indicador{padding:10px}.selagem-ciclo-indicador strong{font-size:22px}.selagem-ciclo-indicador.tempo-decorrido .tempo-decorrido-dias strong{font-size:34px}.selagem-ciclo-indicador.tempo-decorrido .tempo-decorrido-unidade strong{font-size:18px}.selagem-ciclo-acoes .btn{flex:1 1 calc(50% - 8px)}}
 
 /* TABELAS */
 .tabela-painel{margin-top:14px}
@@ -436,7 +437,7 @@ Escolha as datas e clique em “Aplicar período”.
     <div class="selagem-ciclo-cabecalho">
       <div>
         <h3>⏱️ Cronômetro de ciclos — caixas estéreis</h3>
-        <p>Contagem compartilhada do setor Embalagem. Cada 144 caixas estéreis registradas completam 1 ciclo; produtos não estéreis ficam fora da contagem.</p>
+        <p>Contagem compartilhada do setor Embalagem. Automática de segunda a sexta, das 07h às 17h, exceto feriados. Fora da jornada, use Retomar para ativar manualmente. Cada 144 caixas estéreis completam 1 ciclo.</p>
       </div>
       <span class="selagem-ciclo-status" id="cicloSelagemStatus">AGUARDANDO</span>
     </div>
@@ -444,7 +445,15 @@ Escolha as datas e clique em “Aplicar período”.
       <div class="selagem-ciclo-indicador destaque"><strong id="cicloSelagemCiclos">0</strong><span>CICLOS CONCLUÍDOS</span></div>
       <div class="selagem-ciclo-indicador"><strong id="cicloSelagemCaixas">0</strong><span>CAIXAS ESTÉREIS CONTABILIZADAS</span></div>
       <div class="selagem-ciclo-indicador"><strong id="cicloSelagemProgressoTexto">0 / 144</strong><span>PROGRESSO DO PRÓXIMO CICLO</span></div>
-      <div class="selagem-ciclo-indicador"><strong id="cicloSelagemTempo" aria-label="Tempo decorrido: zero dias, zero horas, zero minutos e zero segundos"><span class="tempo-dias"><span class="tempo-dias-numero">0</span><small>DIAS</small></span><span class="tempo-menores"><span class="tempo-unidade"><b>00</b><small>HORAS</small></span><span class="tempo-unidade"><b>00</b><small>MINUTOS</small></span><span class="tempo-unidade"><b>00</b><small>SEGUNDOS</small></span></span></strong><span>TEMPO DECORRIDO</span></div>
+      <div class="selagem-ciclo-indicador tempo-decorrido">
+        <div class="tempo-decorrido-grade" aria-live="off">
+          <div class="tempo-decorrido-dias"><strong id="cicloSelagemDias">0</strong><span>DIAS</span></div>
+          <div class="tempo-decorrido-unidade"><strong id="cicloSelagemHoras">00</strong><span>HORAS</span></div>
+          <div class="tempo-decorrido-unidade"><strong id="cicloSelagemMinutos">00</strong><span>MINUTOS</span></div>
+          <div class="tempo-decorrido-unidade"><strong id="cicloSelagemSegundos">00</strong><span>SEGUNDOS</span></div>
+        </div>
+        <span>TEMPO DECORRIDO</span>
+      </div>
     </div>
     <div class="selagem-ciclo-progresso" role="progressbar" aria-label="Progresso do próximo ciclo" aria-valuemin="0" aria-valuemax="144" aria-valuenow="0" id="cicloSelagemBarra"><span id="cicloSelagemBarraPreenchida"></span></div>
     <div class="selagem-ciclo-legenda"><span id="cicloSelagemFaltam">Faltam 144 caixas para o próximo ciclo</span><span>Meta fixa: 144 caixas por ciclo</span></div>
@@ -865,18 +874,16 @@ function chamarApiCicloSelagem(operacao){
   });
 }
 
-function formatarTempoCicloSelagem(segundos){
+function atualizarDisplayTempoCicloSelagem(segundos){
   const total=Math.max(0,Math.floor(Number(segundos)||0));
   const dias=Math.floor(total/86400);
-  const horas=Math.floor((total%86400)/3600);
-  const minutos=Math.floor((total%3600)/60);
-  const segundosRestantes=total%60;
-  return '<span class="tempo-dias"><span class="tempo-dias-numero">'+dias+'</span><small>DIAS</small></span>'+
-    '<span class="tempo-menores">'+
-      '<span class="tempo-unidade"><b>'+String(horas).padStart(2,'0')+'</b><small>HORAS</small></span>'+
-      '<span class="tempo-unidade"><b>'+String(minutos).padStart(2,'0')+'</b><small>MINUTOS</small></span>'+
-      '<span class="tempo-unidade"><b>'+String(segundosRestantes).padStart(2,'0')+'</b><small>SEGUNDOS</small></span>'+
-    '</span>';
+  const h=Math.floor((total%86400)/3600);
+  const m=Math.floor((total%3600)/60);
+  const s=total%60;
+  $('cicloSelagemDias').textContent=String(dias);
+  $('cicloSelagemHoras').textContent=String(h).padStart(2,'0');
+  $('cicloSelagemMinutos').textContent=String(m).padStart(2,'0');
+  $('cicloSelagemSegundos').textContent=String(s).padStart(2,'0');
 }
 
 function renderCicloSelagem(estado){
@@ -900,7 +907,9 @@ function renderCicloSelagem(estado){
   selo.className='selagem-ciclo-status'+(status==='executando'?' executando':status==='pausado'?' pausado':status==='finalizado'?' finalizado':'');
   $('btnCicloSelagemIniciar').disabled=!(status==='parado'||status==='finalizado');
   $('btnCicloSelagemPausar').disabled=status!=='executando';
-  $('btnCicloSelagemRetomar').disabled=status!=='pausado';
+  const foraDaJornada= status==='executando' && !estadoCicloSelagem.contandoAgora;
+  $('btnCicloSelagemRetomar').disabled=!(status==='pausado'||foraDaJornada);
+  $('btnCicloSelagemRetomar').textContent=foraDaJornada?'▶ Ativar contagem manual':(status==='pausado'&&!estadoCicloSelagem.dentroJornadaAgora?'▶ Retomar manualmente':'▶ Retomar');
   $('btnCicloSelagemFinalizar').disabled=!(status==='executando'||status==='pausado');
   $('btnCicloSelagemReiniciar').disabled=status==='parado'&&caixas===0&&segundosBaseCicloSelagem===0;
   atualizarRelogioCicloSelagem();
@@ -910,8 +919,9 @@ function atualizarRelogioCicloSelagem(){
   if(!estadoCicloSelagem) return;
   const status=String(estadoCicloSelagem.status||'parado');
   let segundos=segundosBaseCicloSelagem;
-  if(status==='executando') segundos+=(Date.now()-instanteBaseCicloSelagem)/1000;
-  $('cicloSelagemTempo').innerHTML=formatarTempoCicloSelagem(segundos);
+  const limite=estadoCicloSelagem.contandoAte?new Date(estadoCicloSelagem.contandoAte).getTime():0;
+  if(status==='executando' && estadoCicloSelagem.contandoAgora && (!limite || Date.now()<limite)) segundos+=(Date.now()-instanteBaseCicloSelagem)/1000;
+  atualizarDisplayTempoCicloSelagem(segundos);
 }
 
 async function atualizarCicloSelagem(){
@@ -921,7 +931,7 @@ async function atualizarCicloSelagem(){
     const resposta=await chamarApiCicloSelagem('consultar');
     if(!resposta||!resposta.ok) throw new Error(resposta?.mensagem||'A API não retornou o estado do cronômetro.');
     if(modoSelagem) renderCicloSelagem(resposta);
-    $('cicloSelagemMensagem').textContent='Estado sincronizado com o setor Embalagem. A contagem considera somente caixas estéreis registradas enquanto o cronômetro está em execução.';
+    $('cicloSelagemMensagem').textContent='Estado sincronizado. O tempo considera a jornada de segunda a sexta, das 07h às 17h, exceto feriados; fora dela, a contagem depende da ativação manual.';
   }catch(e){
     $('cicloSelagemMensagem').textContent='Não foi possível sincronizar o cronômetro: '+e.message;
   }finally{
@@ -940,7 +950,7 @@ async function executarAcaoCicloSelagem(operacao){
     const resposta=await chamarApiCicloSelagem(operacao);
     if(!resposta||!resposta.ok) throw new Error(resposta?.mensagem||'Não foi possível atualizar o cronômetro.');
     renderCicloSelagem(resposta);
-    $('cicloSelagemMensagem').textContent='Alteração salva. Todos os dispositivos verão o mesmo cronômetro e a mesma contagem.';
+    $('cicloSelagemMensagem').textContent=(operacao==='retomar' && resposta.modoTrecho==='manual')?'Contagem manual ativada. Ela seguirá até o início da próxima jornada; depois a programação automática será retomada.':'Alteração salva. Todos os dispositivos verão o mesmo cronômetro e a mesma contagem.';
   }catch(e){
     $('cicloSelagemMensagem').textContent='Erro: '+e.message;
     await atualizarCicloSelagem();
@@ -2306,6 +2316,7 @@ function iniciarAtualizacaoAutomaticaSelagem(){
       segundosParaAtualizarSelagem=0;
       atualizarTextoContagemSelagem();
       atualizarMonitorSelagem();
+      atualizarCicloSelagem();
       return;
     }
     atualizarTextoContagemSelagem();
