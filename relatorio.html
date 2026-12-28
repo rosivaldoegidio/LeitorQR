@@ -201,8 +201,16 @@ label{color:#b9cde0}
 .selagem-ciclo-indicador strong{display:block;color:#fff;font-size:clamp(22px,2.6vw,34px);font-weight:950;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .selagem-ciclo-indicador span{display:block;color:#a9bfd2;font-size:9px;font-weight:900;letter-spacing:.07em;margin-top:7px;line-height:1.3}
 .selagem-ciclo-indicador.destaque strong{color:#8cf0bd}
-/* Exibição do tempo decorrido em dias:horas:minutos:segundos. */
-#cicloSelagemTempo{font-size:clamp(18px,2.2vw,30px);white-space:nowrap;letter-spacing:-.04em}
+/* TEMPO DECORRIDO — dias em destaque e unidades separadas para leitura rápida. */
+#cicloSelagemTempo{display:flex;flex-direction:column;gap:8px;white-space:normal;letter-spacing:normal}
+#cicloSelagemTempo .tempo-dias{display:flex;align-items:baseline;gap:8px;color:#8cf0bd;font-size:clamp(25px,3vw,38px);font-weight:950;line-height:1.05}
+#cicloSelagemTempo .tempo-dias small{font-size:11px;color:#a9bfd2;font-weight:900;letter-spacing:.08em}
+#cicloSelagemTempo .tempo-menores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#cicloSelagemTempo .tempo-unidade{display:flex;flex-direction:column;gap:3px;min-width:0}
+#cicloSelagemTempo .tempo-unidade b{font-size:clamp(19px,2.2vw,27px);color:#fff;font-weight:950;line-height:1.05;font-variant-numeric:tabular-nums}
+#cicloSelagemTempo .tempo-unidade small{font-size:9px;color:#a9bfd2;font-weight:900;letter-spacing:.06em}
+#cicloSelagemTempo .tempo-dias-numero,#cicloSelagemTempo .tempo-unidade b{font-variant-numeric:tabular-nums}
+
 .selagem-ciclo-progresso{height:12px;border-radius:20px;background:#29445d;overflow:hidden;margin:13px 0 5px;border:1px solid #45617a}
 .selagem-ciclo-progresso span{display:block;height:100%;width:0;background:linear-gradient(90deg,#22b879,#35b9ed);border-radius:20px;transition:width .25s ease}
 .selagem-ciclo-legenda{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#b9cde0;font-size:10px;font-weight:800}
@@ -436,7 +444,7 @@ Escolha as datas e clique em “Aplicar período”.
       <div class="selagem-ciclo-indicador destaque"><strong id="cicloSelagemCiclos">0</strong><span>CICLOS CONCLUÍDOS</span></div>
       <div class="selagem-ciclo-indicador"><strong id="cicloSelagemCaixas">0</strong><span>CAIXAS ESTÉREIS CONTABILIZADAS</span></div>
       <div class="selagem-ciclo-indicador"><strong id="cicloSelagemProgressoTexto">0 / 144</strong><span>PROGRESSO DO PRÓXIMO CICLO</span></div>
-      <div class="selagem-ciclo-indicador"><strong id="cicloSelagemTempo">00:00:00:00</strong><span>TEMPO DECORRIDO</span></div>
+      <div class="selagem-ciclo-indicador"><strong id="cicloSelagemTempo" aria-label="Tempo decorrido: zero dias, zero horas, zero minutos e zero segundos"><span class="tempo-dias"><span class="tempo-dias-numero">0</span><small>DIAS</small></span><span class="tempo-menores"><span class="tempo-unidade"><b>00</b><small>HORAS</small></span><span class="tempo-unidade"><b>00</b><small>MINUTOS</small></span><span class="tempo-unidade"><b>00</b><small>SEGUNDOS</small></span></span></strong><span>TEMPO DECORRIDO</span></div>
     </div>
     <div class="selagem-ciclo-progresso" role="progressbar" aria-label="Progresso do próximo ciclo" aria-valuemin="0" aria-valuemax="144" aria-valuenow="0" id="cicloSelagemBarra"><span id="cicloSelagemBarraPreenchida"></span></div>
     <div class="selagem-ciclo-legenda"><span id="cicloSelagemFaltam">Faltam 144 caixas para o próximo ciclo</span><span>Meta fixa: 144 caixas por ciclo</span></div>
@@ -860,10 +868,15 @@ function chamarApiCicloSelagem(operacao){
 function formatarTempoCicloSelagem(segundos){
   const total=Math.max(0,Math.floor(Number(segundos)||0));
   const dias=Math.floor(total/86400);
-  const h=Math.floor((total%86400)/3600);
-  const m=Math.floor((total%3600)/60);
-  const s=total%60;
-  return [dias,h,m,s].map(n=>String(n).padStart(2,'0')).join(':');
+  const horas=Math.floor((total%86400)/3600);
+  const minutos=Math.floor((total%3600)/60);
+  const segundosRestantes=total%60;
+  return '<span class="tempo-dias"><span class="tempo-dias-numero">'+dias+'</span><small>DIAS</small></span>'+
+    '<span class="tempo-menores">'+
+      '<span class="tempo-unidade"><b>'+String(horas).padStart(2,'0')+'</b><small>HORAS</small></span>'+
+      '<span class="tempo-unidade"><b>'+String(minutos).padStart(2,'0')+'</b><small>MINUTOS</small></span>'+
+      '<span class="tempo-unidade"><b>'+String(segundosRestantes).padStart(2,'0')+'</b><small>SEGUNDOS</small></span>'+
+    '</span>';
 }
 
 function renderCicloSelagem(estado){
@@ -898,7 +911,7 @@ function atualizarRelogioCicloSelagem(){
   const status=String(estadoCicloSelagem.status||'parado');
   let segundos=segundosBaseCicloSelagem;
   if(status==='executando') segundos+=(Date.now()-instanteBaseCicloSelagem)/1000;
-  $('cicloSelagemTempo').textContent=formatarTempoCicloSelagem(segundos);
+  $('cicloSelagemTempo').innerHTML=formatarTempoCicloSelagem(segundos);
 }
 
 async function atualizarCicloSelagem(){
