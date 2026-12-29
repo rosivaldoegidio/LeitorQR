@@ -1390,11 +1390,6 @@ return servico==='MONTAGEM';
 
 const registrosOriginais=cache[setorAtual]||[];
 
-const registrosKpi =
-setorAtual==='costura'
-? registrosOriginais.filter(ehMontagem)
-: registrosOriginais;
-
 const normalizarNome=v=>
 String(v||'')
 .normalize('NFD')
@@ -1403,9 +1398,27 @@ String(v||'')
 .trim()
 .toUpperCase();
 
+// Embalar Grau e Embalar PKT são acessórios/suportes, não serviços produtivos
+// para os cartões gerais. Permanecem nos dados agregados, gráficos e tabela.
+const ehAcessorio=r=>{
+const nomes=[r.servico,r.produto]
+.filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='')
+.map(normalizarNome);
+return nomes.some(nome=>nome==='EMBALAR GRAU'||nome==='EMBALAR PKT');
+};
+
+const registrosSemAcessorios=registrosOriginais.filter(r=>!ehAcessorio(r));
+
+const registrosKpi =
+setorAtual==='costura'
+? registrosSemAcessorios.filter(ehMontagem)
+: registrosSemAcessorios;
+
+const dadosKpi=dados.filter(r=>!ehAcessorio(r));
+
 const unidadesKpi = setorAtual==='corte'
 
-? registrosOriginais.reduce((s,r)=>{
+? registrosSemAcessorios.reduce((s,r)=>{
 
 if(normalizarNome(r.produto)!=='COLAGEM DE TIRA') return s;
 
@@ -1425,7 +1438,7 @@ return s+(n!==null && n!=='' && Number.isFinite(Number(n)) ? Number(n) : 0);
 
 },0)
 
-: somar('qtd');
+: dadosKpi.reduce((s,r)=>s+(Number(r.qtd)||0),0);
 
 const ritmosOriginais=registrosKpi
 .map(r=>r.ritmo)
@@ -1434,7 +1447,7 @@ const ritmosOriginais=registrosKpi
 
 const registrosDesempenho =
 setorAtual==='costura'
-? registrosOriginais
+? registrosSemAcessorios
 : registrosKpi;
 
 const desempenhosOriginais=registrosDesempenho
@@ -1442,12 +1455,12 @@ const desempenhosOriginais=registrosDesempenho
 .filter(v=>v!==null&&v!==''&&Number.isFinite(Number(v)))
 .map(Number);
 
-$('kpi1').textContent=fmtN(dados.length);
+$('kpi1').textContent=fmtN(dadosKpi.length);
 $('kpi2').textContent=fmtN(unidadesKpi);
 
 const unidadesOutros = setorAtual==='costura'
 
-? registrosOriginais.filter(r=>!ehMontagem(r)).reduce((s,r)=>{
+? registrosSemAcessorios.filter(r=>!ehMontagem(r)).reduce((s,r)=>{
 
 const n=r.unidades;
 
@@ -1463,7 +1476,7 @@ $('kpiOutros').textContent=fmtN(unidadesOutros);
 
 const totalCaixas = setorAtual==='corte'
 
-? registrosOriginais.reduce((s,r)=>{
+? registrosSemAcessorios.reduce((s,r)=>{
 
 if(normalizarNome(r.produto)!=='COLAGEM DE TIRA') return s;
 
@@ -1475,7 +1488,7 @@ return s+(n!==null && n!=='' && Number.isFinite(Number(n)) ? Number(n) : 0);
 
 : setorAtual==='dobra'
 
-? registrosOriginais.reduce((s,r)=>
+? registrosSemAcessorios.reduce((s,r)=>
 s+(r.caixas!==null && r.caixas!=='' && Number.isFinite(Number(r.caixas)) ? Number(r.caixas) : 0),0)
 
 : setorAtual==='costura'
@@ -1494,7 +1507,7 @@ return s+(Number.isFinite(valor) ? valor : 0);
 
 : setorAtual==='pacote'
 
-? registrosOriginais.reduce((s,r)=>{
+? registrosSemAcessorios.reduce((s,r)=>{
 
 const n=r.lote; // Coluna Q da aba CAPACIDADE PRODUÇÃO, a partir da linha 7.
 
